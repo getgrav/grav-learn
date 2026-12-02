@@ -26,13 +26,14 @@ $ bin/gpm install comments-pro
 You can also install it from the **Plugins** section in Admin2. Two more things are optional: the **Email** plugin, if you want moderators emailed about new comments, and an Ably account, if you want Ably for live updates.
 
 > [!NOTE]
-> Comments are saved in a `comments.yaml` file inside each page's folder, so the web server must be able to write to your page folders. There is no database.
+> There is no database. Comments are saved as YAML files in `user/data/comments-pro/comments/`, one per page, so `user/data` must be writable by the web server. See [Where comments are stored](#where-comments-are-stored).
 
 ### Upgrading from 3.x
 
 - **Behind Cloudflare or a reverse proxy?** Since 4.0, Comments Pro takes the visitor's address from Grav core, which only trusts `CF-Connecting-IP` or `X-Forwarded-For` when the matching option under `system.http_x_forwarded` is on. Turn it on before you upgrade, or every visitor arriving through the same proxy shares one address, one rate limit and one vote.
 - If your theme overrides Comments Pro templates in `templates/partials/`, compare them with the new versions. Old overrides keep working, but they won't show the new voting, consent and email settings.
-- After importing comments, run `bin/plugin comments-pro rebuild-index` so returning-commenter auto-approval counts them.
+- **Comments move out of your page folders.** 3.x kept them in `comments.yaml` inside each page's folder. 4.0 keeps them in `user/data/comments-pro/comments/`, because every write inside `user/pages` makes Grav rebuild its page index, which is slow on big sites. Each page moves on its next comment, vote or status change, or you can move them all at once with **Move comments now** on the Comments page in Admin2 or `bin/plugin comments-pro migrate-storage`. To keep the 3.x layout, set `storage.mode: page`.
+- After importing comments, run `bin/plugin comments-pro migrate-storage` (if your import wrote `comments.yaml` files into page folders) and then `bin/plugin comments-pro rebuild-index`, so returning-commenter auto-approval counts them.
 
 ---
 
@@ -122,6 +123,7 @@ Open **Plugins > Comments Pro** in Admin2, or copy `user/plugins/comments-pro/co
 | `built_in_js` | `true` | Loads HTMX and the plugin's helper scripts. |
 | `api_route` | `/_comments` | URL prefix the comment endpoint lives under. |
 | `cache_lifetime` | `300` | Seconds to cache parsed comments. `0` turns caching off. |
+| `storage.mode` | `data` | Where comments are kept: `data` (`user/data/comments-pro/comments/`) or `page` (`comments.yaml` in each page folder, as in 3.x). See [Where comments are stored](#where-comments-are-stored). |
 
 ### Moderation
 
@@ -203,14 +205,14 @@ Moderation can be a burden on a busy blog. Two settings let trusted people skip 
 - **Auto-approve registered** (`moderation.auto_approve_registered`) publishes every comment from a logged-in user.
 - **Auto-approve previous commenters** (`moderation.auto_approve_previous`) publishes a comment when its author already has at least `moderation.trust_threshold` published comments anywhere on the site.
 
-The spam filter still wins. A comment that scores as spam goes to spam, however trusted its author. Comments published this way are marked `auto_approved: registered` or `auto_approved: previous` in `comments.yaml`.
+The spam filter still wins. A comment that scores as spam goes to spam, however trusted its author. Comments published this way are marked `auto_approved: registered` or `auto_approved: previous` in the page's comments file.
 
 A returning commenter is recognised by their account name if they are logged in, or otherwise by their email address. A guest who gives no email address is never trusted.
 
 > [!WARNING]
 > The email address is not verified. Anyone who types the address of a trusted commenter is treated as that commenter. If you use **Auto-approve previous commenters**, also turn on **Require email** (`authentication.require_email`), and consider whether the risk suits your site.
 
-The counts live in `user/data/comments-pro/commenters.json`. It is built the first time it is needed and updated whenever comments change. After you import comments or edit a `comments.yaml` file by hand, rebuild it:
+The counts live in `user/data/comments-pro/commenters.json`. It is built the first time it is needed and updated whenever comments change. After you import comments or edit a comments file by hand, rebuild it:
 
 ```
 $ bin/plugin comments-pro rebuild-index
@@ -486,7 +488,8 @@ Run these from your site root.
 | Command | What it does |
 |---|---|
 | `bin/plugin comments-pro retention [--dry-run]` | Apply the retention windows. `--dry-run` shows what would change and writes nothing. |
-| `bin/plugin comments-pro rebuild-index` | Recount published comments per commenter. Run it after importing comments or editing `comments.yaml` files by hand. |
+| `bin/plugin comments-pro rebuild-index` | Recount published comments per commenter. Run it after importing comments or editing comments files by hand. It also updates the stored route of pages moved outside the admin, and lists comments whose page no longer exists. |
+| `bin/plugin comments-pro migrate-storage [--to=data\|page] [--dry-run]` | Move every page's comments to where `--to` keeps them (default: `storage.mode`). Run it after importing `comments.yaml` files into page folders. |
 | `bin/plugin comments-pro export <email> [--output=<file>]` | Print every comment from that address as JSON, or write it to a file. |
 | `bin/plugin comments-pro erase <email> [--delete] [--yes]` | Anonymize every comment from that address. `--delete` also empties the text and marks the comments deleted. |
 
@@ -718,9 +721,22 @@ Only adding a comment checks the nonce. Votes, edits, status changes and deletes
 
 ## Where Things Are Stored
 
+### Where comments are stored
+
+With **Storage** set to `data` (`storage.mode`, the default), each page's comments are in one file under `user/data/comments-pro/comments/`, named after the page's storage ID, for example `3edafc68acbaefd5.yaml`. The ID is kept in a hidden `.comments-id` file in the page's folder, written when the page gets its first comment. It travels with the folder however the page is moved or renamed (Admin2, classic admin, Git, SFTP, rsync), and no Markdown file is touched. All languages of a page share one folder, so they share one set of comments.
+
+Each comments file starts with a `page` block recording where the page was last seen (`folder`, `route`, `title`), which the admin list and the privacy tools use. When a page is moved, Admin2 updates it straight away, and moves done outside the admin are picked up when the page is next visited or by `rebuild-index`.
+
+- **Copies:** a copied page folder carries the `.comments-id` with it, but Comments Pro sees that the original is still there, so the copy starts with no comments and gets its own ID on its first comment. Copies made by Grav itself leave hidden files behind, so they start empty anyway.
+- **Deleted pages:** the comments file is kept in case the page comes back. `rebuild-index` and `migrate-storage` list such files.
+- **Page mode:** with `storage.mode: page`, comments stay in `comments.yaml` inside each page's folder, as in 3.x. Use it if you want comments versioned with your content, for example with Git Sync. Every comment, vote and status change then changes the page folder, and Grav rebuilds its page index on the next request, which gets slow on big sites.
+- **Switching modes:** a page whose comments are still in the other location is read from there and moves on its next write. The new file is written before the old one is removed, so nothing is lost if a write is interrupted. **Move comments now** in Admin2 and `bin/plugin comments-pro migrate-storage` move everything at once.
+
+### Other files
+
 | What | Where |
 |---|---|
-| Comments | `comments.yaml` in each page's folder. |
+| Comments | `user/data/comments-pro/comments/<id>.yaml` (or `comments.yaml` in each page folder with `storage.mode: page`) |
 | Commenter index (for auto-approval) | `user/data/comments-pro/commenters.json` |
 | Automatic blocks | `user/data/comments-pro/blocked.json` |
 | Spam strikes toward blocks | `user/data/comments-pro/spam-strikes.json` |
@@ -735,7 +751,9 @@ Only adding a comment checks the nonce. Votes, edits, status changes and deletes
 
 **The list never loads.** Open the browser's console and network tab. The list loads from `/_comments/<page-route>`. Make sure **Built-in JS** is on so HTMX loads, and that your web server passes that path to Grav.
 
-**A comment can't be saved.** The page's folder must be writable by the web server, because `comments.yaml` is written there.
+**A comment can't be saved.** `user/data/comments-pro/` must be writable by the web server, and so must the page's folder when its first comment creates the `.comments-id` file (or for every write with `storage.mode: page`).
+
+**The Comments list in Admin2 shows a page's old address.** The page was moved outside the admin. The address updates when the page is next visited, or run `bin/plugin comments-pro rebuild-index`.
 
 **"Form submission too fast or too slow".** The form's timestamp must be between **Form timing min** and **max** seconds old. A custom form needs a hidden `form_timestamp` field with the current Unix time, and a nonce from `nonce_field('comments-pro')`.
 
