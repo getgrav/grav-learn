@@ -7,55 +7,57 @@ taxonomy:
 
 # Comments Pro
 
+Comments Pro adds threaded comments to your Grav pages. Visitors can reply, vote and write in Markdown, and you can moderate everything from Admin2. It has spam protection, rate limits, automatic blocking of repeat spammers, and privacy tools for sites that fall under the GDPR.
+
 > [!IMPORTANT]
 > Premium products require the free [License Manager](../license-manager) plugin. Install it and add your product license before installing this product.
 
-# Installation
+## Installation
 
-First ensure you are running the latest version of **Grav 1.7** (`-f` forces a refresh of the GPM index).
+Comments Pro needs Grav 1.7.49 or newer (or Grav 2.x) and PHP 8.0 or newer. It depends on two other plugins, and GPM installs them for you:
 
-```
-$ bin/gpm selfupgrade -f
-```
-
-The Comments Pro plugin does not have any dependencies, so installation is a simple process of running the command:
+- **Login** 3.8.0 or newer, for the inline login form and permissions.
+- **Sync** 1.1.0 or newer, for live updates. Comments still work if you disable Sync. Live updates then fall back to polling.
 
 ```
 $ bin/gpm install comments-pro
 ```
 
-You can also install the plugin via the **Plugins** section in the admin plugin.
+You can also install it from the **Plugins** section in Admin2. Two more things are optional: the **Email** plugin, if you want moderators emailed about new comments, and an Ably account, if you want Ably for live updates.
+
+> [!NOTE]
+> Comments are saved in a `comments.yaml` file inside each page's folder, so the web server must be able to write to your page folders. There is no database.
 
 ---
 
-# Basic Integration
+## Adding Comments to Your Site
 
-### In Your Theme Templates
+### In your theme
 
-To add comments to any page, include the comments section in your template:
+Add this to the template where comments should appear:
 
 ```twig
-{# Method 1: Use the helper function #}
 {{ comments_section() }}
-
-{# Method 2: Include the template directly #}
-{% include 'partials/comments-section.html.twig' %}
 ```
 
-### Enable Comments on Specific Pages
+It returns nothing for pages that have comments turned off, so you can put it in a shared template.
 
-Add this to your page frontmatter:
+### Per page
+
+Comments show on every page that renders the section, unless the page says otherwise. To turn them off for one page, put this in its frontmatter:
 
 ```yaml
 ---
 title: My Blog Post
-comments: true
+comments: false
 ---
 ```
 
-### Add Comments Without Editing Your Theme
+`comments: true` and `comments: false` always win over the global **Auto Show** setting (`display.auto_show`, on by default). In the page editor this is the **Enable Comments** toggle on the Content tab.
 
-Instead of adding `comments_section()` to a template, you can have Comments Pro add the comments section after the page content for you. In the plugin's **Display** settings, turn on **Auto-inject Comments** and pick the page templates it applies to in **Auto-inject Templates**. Nothing in the theme changes, so it survives theme updates. For Typhoon blog posts, the template is `post`:
+### Without editing your theme
+
+Turn on **Auto-inject Comments** and pick the page templates it applies to in **Auto-inject Templates**. Comments Pro then adds the comments section after the page content, so nothing in the theme changes and it survives theme updates. For Typhoon blog posts the template is `post`:
 
 ```yaml
 display:
@@ -64,1450 +66,679 @@ display:
     - post
 ```
 
-Clear the cache after turning it on (`bin/grav clear`). A page can still opt out with `comments: false` in its frontmatter. Don't also call `comments_section()` in a template that auto-inject covers, or the section shows twice.
+Auto-inject runs on every request, so it does not depend on the page cache. A page can still opt out with `comments: false`. If a template already calls `comments_section()`, auto-inject leaves that page alone, so the section never shows twice.
 
-## Advanced Usage
-
-### Custom Comment Form
-
-You can customize the comment form by overriding the template:
+### Options for one section
 
 ```twig
-{# In your theme: templates/partials/comment-form-custom.html.twig #}
-{% include 'partials/_comment-form.html.twig' with {
-    parent_id: null,
-    show_email: true,
-    placeholder_text: "Share your thoughts..."
-} %}
+{{ comments_section({
+    'form_position': 'top',
+    'view_mode': 'flat',
+    'max_depth': 3,
+    'per_page': 15,
+    'show_form': true,
+    'allow_voting': false
+}) }}
 ```
 
-### Get Comment Count
+| Option | Values | What it does |
+|---|---|---|
+| `form_position` | `top`, `bottom` | Where the form goes. |
+| `view_mode` | `tree`, `list`, `flat` | The view. `nested` still works as another name for `list`. |
+| `show_form` | `true`, `false` | Hide the form to show a read-only section. |
+| `allow_voting` | `true`, `false` | `false` turns voting off for this section. It cannot turn voting on if you turned it off in the settings. |
+| `max_depth` | 1 to 10 | How deep replies nest. |
+| `per_page` | 1 to 100 | Top-level comments per batch (`pagination` still works). |
 
-Display comment count anywhere:
+Anything you leave out comes from the plugin settings.
+
+### Comment counts
 
 ```twig
 This post has {{ comment_count() }} comments.
+{{ comment_count('pending') }} are waiting for review.
 ```
 
-### Admin Functions
+`comment_count()` counts published comments. Pass `'pending'`, `'spam'`, `'unpublished'` or `'deleted'` for one status, `'all'` for every comment except deleted ones, or `null` for everything.
 
-#### Moderate Comments
+---
 
-- Visit `/admin` and navigate to Comments Pro
-- Approve, reject, or mark comments as spam
-- Bulk actions available
+## Settings
 
-#### API Endpoints
+Open **Plugins > Comments Pro** in Admin2, or copy `user/plugins/comments-pro/comments-pro.yaml` to `user/config/plugins/comments-pro.yaml`. The defaults below are the ones in `comments-pro.yaml`.
 
-The plugin provides REST API endpoints:
+### General
 
-- `POST /_comments/` - Add new comment
-- `GET /_comments/` - Get all comments
-- `PATCH /_comments/{id}/status` - Update comment status
-- `DELETE /_comments/{id}` - Delete comment
-- `GET /_comments/{id}/replies` - Get replies to a comment
-
-## Configuration Options
-
-### Basic Settings
-
-```yaml
-enabled: true
-built_in_css: true
-built_in_js: true
-api_route: '/_comments'
-```
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Turns the plugin on or off. |
+| `built_in_css` | `true` | Loads the plugin's stylesheet and applies your accent color. |
+| `built_in_js` | `true` | Loads HTMX and the plugin's helper scripts. |
+| `api_route` | `/_comments` | URL prefix the comment endpoint lives under. |
+| `cache_lifetime` | `300` | Seconds to cache parsed comments. `0` turns caching off. |
 
 ### Moderation
 
-```yaml
-moderation:
-  enabled: true
-  default_status: 'pending'  # or 'published'
-  auto_approve_registered: false
-  auto_approve_previous: false
-```
+| Key | Default | Description |
+|---|---|---|
+| `moderation.enabled` | `false` | Hold new comments for review instead of publishing them straight away. |
+| `moderation.default_status` | `published` | Status a new comment gets when moderation is on. Choose `pending` to review comments before they show. |
+| `moderation.auto_approve_registered` | `false` | Publish comments from logged-in users without review. |
+| `moderation.auto_approve_previous` | `false` | Publish comments from people who already have published comments. |
+| `moderation.trust_threshold` | `1` | How many published comments a person needs for `auto_approve_previous`. |
+| `moderation.notify_moderators` | `false` | Email moderators when a comment lands in the queue. |
+| `moderation.notify_emails` | none | Who to email. Leave empty to email the moderator accounts. |
+| `moderation.moderators_can_edit` | `true` | Moderators can edit other people's comments. |
+| `moderation.moderators_can_delete` | `true` | Moderators can delete other people's comments. |
 
-### Spam Protection
+### Authentication
 
-```yaml
-spam:
-  enabled: true
-  honeypot_field: 'website_url'
-  min_time_seconds: 3
-  link_limit: 2
-  spam_threshold: 50
-  scores:
-    honeypot_filled: 100
-    time_too_fast: 20
-    per_extra_link: 10
-    keyword_match: 15
-    suspicious_patterns: 10
-    email_in_text: 20
-  blacklist:
-    - 'spam keyword'
-    - 'another bad word'
-```
+| Key | Default | Description |
+|---|---|---|
+| `authentication.allow_guests` | `true` | Let visitors who are not logged in comment. |
+| `authentication.require_login` | `false` | Only logged-in users can comment. |
+| `authentication.require_email` | `false` | Guests must enter an email address. |
+| `authentication.grav_login_integration` | `true` | Show an inline login form, a switch between logging in and commenting as a guest, and a logout button. |
 
+The server enforces **Allow Guests** and **Require Login**, not only the form, so a direct request from a guest is refused when guests are not allowed.
 
-### Custom Styling
+### Display
 
-Disable built-in CSS and add your own:
+| Key | Default | Description |
+|---|---|---|
+| `display.view_mode` | `tree` | `tree` (collapsible), `nested` (indented list) or `flat` (chronological). |
+| `display.nested_max_depth` | `5` | How deep replies nest, 1 to 10. |
+| `display.comment_form_position` | `top` | `top` or `bottom`. |
+| `display.pagination_type` | `infinite` | `none` loads everything at once, `manual` shows a Load more button, `infinite` loads more as you scroll. |
+| `display.pagination_items` | `10` | Top-level comments per batch. |
+| `display.default_sort_order` | `newest` | `newest`, `oldest`, `activity` (most recent reply) or `popular` (highest score). The flat view only sorts by `newest` and `oldest`. |
+| `display.max_characters` | `5000` | Longest allowed comment. |
+| `display.allow_links` | `true` | Allow links in comments. They get `rel="nofollow"`. |
+| `display.accent_color` | `#7c3aed` | Primary color for buttons and highlights. |
+| `display.show_avatars` | `true` | Show avatars. |
+| `display.avatar_size` | `40` | Avatar size in pixels. |
+| `display.avatar_service` | `multiavatar` | `multiavatar` or `gravatar`. See [Avatars](#avatars). |
+| `display.allow_voting` | `true` | Allow up and down votes. |
+| `display.allow_guest_voting` | `true` | Let visitors who are not logged in vote. |
+| `display.show_vote_counts` | `true` | Show each comment's score. |
+| `display.post_toasts` | `true` | Show a toast after someone posts. |
+| `display.auto_show` | `true` | Show comments on every page unless the page says `comments: false`. |
+| `display.auto_inject` and `display.auto_inject_templates` | off, none | See [Without editing your theme](#without-editing-your-theme). |
 
-```yaml
-built_in_css: false
-```
+### Markdown editor
 
-Then add your styles to your theme's CSS. Consult the [Theming Guide](#table-of-contents-1) for more details.
-
-## Data Storage
-
-Comments are stored as YAML files in each page's directory:
-```
-/user/pages/01.blog/my-post/comments.yaml
-```
-
-## Security Features
-
-- Honeypot spam protection
-- Rate limiting
-- Content filtering
-- XSS protection
-- Admin authentication required for moderation
-
-## Troubleshooting
-
-### Comments Not Appearing
-
-1. Check that the plugin is enabled
-2. Verify HTMX is loading
-3. Check browser console for JavaScript errors
-4. Ensure proper permissions on page directories
-
-### API Errors
-
-1. Check server error logs
-2. Verify Bramus Router is installed
-3. Ensure proper .htaccess configuration
-
-### Spam Issues
-
-1. Adjust spam threshold
-2. Add more blacklisted keywords
-3. Enable stricter moderation
-4. Check honeypot implementation
-
-## Performance
-
-The plugin is optimized for performance:
-
-- Atomic file writes
-- Minimal database queries
-- Efficient comment threading
-- Optional caching support
-
-For high-traffic sites, consider:
-- Enabling page caching
-- Using external comment storage
-- Implementing rate limiting
+| Key | Default | Description |
+|---|---|---|
+| `markdown_editor.enabled` | `true` | Use the Markdown editor with a toolbar instead of a plain textarea. |
+| `markdown_editor.toolbar_buttons` | `bold, italic, link, unordered_list, ordered_list, blockquote` | Buttons to show. `code` and `heading` are also available. Set it in your `comments-pro.yaml`; the settings form doesn't show it. |
+| `markdown_editor.auto_resize` | `true` | Grow the textarea as people type. |
+| `markdown_editor.min_height`, `markdown_editor.max_height` | `100`, `400` | Textarea height limits in pixels. |
 
 ---
 
-# Configuration Guide
+## How Comments Work
 
-This guide provides detailed information about all configuration options available in the Comments Pro plugin.
+### Statuses
 
-## Table of Contents
+| Status | Meaning |
+|---|---|
+| `published` | Visible to everyone. |
+| `pending` | Waiting for review. Visible to moderators and to the person who wrote it. |
+| `unpublished` | Hidden by a moderator. Can be published again. |
+| `spam` | Scored as spam or marked by a moderator. Visible to moderators only. |
+| `deleted` | Soft deleted. The record stays until [retention](#retention) or you remove it. |
 
-1. [Configuration File Location](#configuration-file-location)
-2. [General Settings](#general-settings)
-3. [Moderation Settings](#moderation-settings)
-4. [Spam Filter Settings](#spam-filter-settings)
-5. [Authentication Settings](#authentication-settings)
-6. [Security Settings](#security-settings)
-7. [Display Settings](#display-settings)
-8. [Markdown Editor Settings](#markdown-editor-settings)
-9. [Real-time Updates Settings](#real-time-updates-settings)
-10. [Common Configuration Scenarios](#common-configuration-scenarios)
-11. [Performance Tuning](#performance-tuning)
+A reply is hidden when its parent is hidden.
 
-## Configuration File Location
+### Auto-approval
 
-The plugin configuration should be stored in:
+Moderation can be a burden on a busy blog. Two settings let trusted people skip the queue. They only apply when **Moderation** is on and the comment would otherwise wait.
+
+- **Auto-approve registered** (`moderation.auto_approve_registered`) publishes every comment from a logged-in user.
+- **Auto-approve previous commenters** (`moderation.auto_approve_previous`) publishes a comment when its author already has at least `moderation.trust_threshold` published comments anywhere on the site.
+
+The spam filter still wins. A comment that scores as spam goes to spam, however trusted its author. Comments published this way are marked `auto_approved: registered` or `auto_approved: previous` in `comments.yaml`.
+
+A returning commenter is recognised by their account name if they are logged in, or otherwise by their email address. A guest who gives no email address is never trusted.
+
+> [!WARNING]
+> The email address is not verified. Anyone who types the address of a trusted commenter is treated as that commenter. If you use **Auto-approve previous commenters**, also turn on **Require email** (`authentication.require_email`), and consider whether the risk suits your site.
+
+The counts live in `user/data/comments-pro/commenters.json`. It is built the first time it is needed and updated whenever comments change. After you import comments or edit a `comments.yaml` file by hand, rebuild it:
 
 ```
-user/config/plugins/comments-pro.yaml
+$ bin/plugin comments-pro rebuild-index
 ```
 
-Never edit the default configuration file at:
-```
-user/plugins/comments-pro/comments-pro.yaml
-```
+### Moderators and the moderator permission
 
-## General Settings
+A moderator is a logged-in user who has `admin.super`, `api.super`, `admin.login` or the **Moderate comments** permission (`comments-pro.moderator`). Give someone just the last one to let them moderate comments without any other admin access. It appears under **Comments Pro** when you edit a user or group's permissions.
 
-### Basic Plugin Settings
+> [!NOTE]
+> `admin.login` also makes someone a moderator on the front end, so everyone who can log into the admin can moderate comments there.
 
-```yaml
-# Enable/disable the entire plugin
-enabled: true
+Moderators see every comment on a page, with its status and spam score. A moderator panel on each comment lets them approve, unpublish, mark as spam, delete or undelete the comment, and block the commenter's IP address.
 
-# Include built-in CSS styles
-built_in_css: true
+### Who can edit and delete
 
-# Include built-in JavaScript (HTMX and plugin scripts)
-built_in_js: true
+- **Authors** can always edit and delete their own comments.
+- **Super admins** can always edit and delete any comment.
+- **Other moderators** can edit other people's comments when **Moderators can edit** is on, and delete them when **Moderators can delete** is on.
+- **Guests** cannot edit or delete.
 
-# API endpoint route prefix
-api_route: '/_comments'
-```
+Approving, unpublishing and marking as spam are moderation, which any moderator can do. Deleting follows the delete rule above. The same rules apply on the page, in Admin2 and in the classic admin.
 
-**Options explained:**
+### Email to moderators
 
-- `enabled`: Master switch for the plugin
-- `built_in_css`: Set to `false` if you want to provide your own styles
-- `built_in_js`: Set to `false` if you're already loading HTMX elsewhere
-- `api_route`: The URL prefix for API endpoints (change if conflicts exist)
+Turn on **Notify moderators** (`moderation.notify_moderators`) and the Email plugin sends a plain-text message whenever a comment lands as `pending`. It has the page title and link, the author's name, the first 500 characters of the comment and a link to the moderation page. It goes to the addresses in `moderation.notify_emails`. If you leave that empty, it goes to every account with `admin.super`, `api.super` or the moderator permission, and if there are none, to the site author's email from your site settings. Spam does not send an email.
 
-## Moderation Settings
+If the Email plugin is missing or disabled, Comments Pro skips the message and writes a line to the Grav log. A mail problem never stops a comment from being posted.
 
-### Comment Moderation Configuration
+### Voting
 
-```yaml
-moderation:
-  # Enable comment moderation
-  enabled: true
-  
-  # Default status for new comments
-  # Options: 'published', 'pending', 'spam'
-  default_status: pending
-  
-  # Auto-approve comments from registered users
-  auto_approve_registered: false
-  
-  # Auto-approve if user had a previous comment approved
-  auto_approve_previous: false
-```
+Visitors can vote a comment up or down once. Voting the other way changes their vote.
 
-**Moderation Strategies:**
+- Turn off **Allow voting** and the buttons and scores go away. The server also refuses votes.
+- Turn off **Allow guest voting** and only logged-in users can vote. Guests still see the score.
+- Turn off **Show vote counts** and the buttons stay, but the score is hidden.
 
-1. **Open Comments** (no moderation):
-   ```yaml
-   moderation:
-     enabled: false
-   ```
+### Edits
 
-2. **Full Moderation** (all comments reviewed):
-   ```yaml
-   moderation:
-     enabled: true
-     default_status: pending
-   ```
+When a comment is edited, its new text is scored for spam again. A comment that now scores as spam is marked spam, and a spam comment whose edit scores clean goes back to `pending`.
 
-3. **Trust Registered Users**:
-   ```yaml
-   moderation:
-     enabled: true
-     default_status: pending
-     auto_approve_registered: true
-   ```
+---
 
-## Spam Filter Settings
+## Spam Protection and Security
 
-### Spam Detection Configuration
+### The checks on a new comment
 
-```yaml
-spam:
-  # Enable spam filtering
-  enabled: true
-  
-  # Honeypot field name (should be hidden via CSS)
-  honeypot_field: 'website_url'
-  
-  # Minimum seconds before form can be submitted
-  min_time_seconds: 3
-  
-  # Score threshold for marking as spam
-  spam_threshold: 50
-  
-  # Score threshold for immediate deletion
-  delete_threshold: 75
-  
-  # Maximum links allowed before spam points
-  link_limit: 2
-  
-  # Scoring weights for different spam indicators
-  scores:
-    honeypot_filled: 100      # Instant spam if honeypot filled
-    time_too_fast: 20         # Submitted too quickly
-    per_extra_link: 10        # Each link over limit
-    keyword_match: 15         # Each blacklisted keyword
-    suspicious_patterns: 10   # Suspicious text patterns
-    email_in_text: 20        # Email addresses in comment text
-  
-  # Blacklisted keywords (case-insensitive)
-  blacklist:
-    - 'viagra'
-    - 'casino'
-    - 'cheap meds'
-    - 'click here'
-    - 'limited offer'
-```
+A new comment passes these in order, and stops at the first failure:
 
-**Spam Scoring Examples:**
+1. A valid nonce from the form.
+2. The login rules (**Require Login**, **Allow Guests**).
+3. The rate limit.
+4. The daily cap.
+5. The IP blocklist and automatic blocks.
+6. Form timing and the honeypot field.
+7. Validation: a name and text, an email address when required and valid, a minimum length, the maximum length and consent when required.
+8. The spam score.
 
-- Honeypot filled: 100 points (instant spam)
-- Form submitted in 2 seconds + 3 extra links: 20 + 30 = 50 points (marked as spam)
-- Normal comment with 1 link: 0 points (clean)
+### Spam scoring
 
-## Authentication Settings
+Each comment gets a score. Points are added for links above the limit, blacklist words, suspicious patterns (repeated punctuation or letters, all capitals), an email address in the text and a form submitted too fast. A score at or above `spam.spam_threshold` marks the comment as spam. A score at or above `spam.delete_threshold` discards it, and the visitor sees "Failed to add comment". Lower numbers are stricter.
 
-### User Authentication Configuration
+| Key | Default | Description |
+|---|---|---|
+| `spam.enabled` | `true` | Turn scoring on. The honeypot and form timing checks still run when it is off. |
+| `spam.spam_threshold` | `50` | Score that marks a comment as spam. |
+| `spam.delete_threshold` | `75` | Score that discards a comment. |
+| `spam.honeypot_field` | `website_url` | Name of the hidden trap input. A request that fills it is rejected. |
+| `spam.min_time_seconds` | `3` | A comment submitted faster than this adds `time_too_fast` points. |
+| `spam.link_limit` | `2` | Links allowed before each extra link adds points. |
+| `spam.scores.honeypot_filled` | `100` | Points for a filled honeypot. |
+| `spam.scores.time_too_fast` | `20` | Points for a fast submission. |
+| `spam.scores.per_extra_link` | `10` | Points per link above the limit. |
+| `spam.scores.keyword_match` | `15` | Points per blacklist word found. |
+| `spam.scores.suspicious_patterns` | `10` | Points per run of repeated punctuation or letters, and once for mostly capitals. |
+| `spam.scores.email_in_text` | `20` | Points for an email address in the name or text. |
+| `spam.blacklist` | casino, poker, viagra and similar | Words and phrases to look for, case-insensitive. |
 
-```yaml
-authentication:
-  # Allow non-logged-in users to comment
-  allow_guests: true
-  
-  # Require login to comment
-  require_login: false
-  
-  # Show inline login form
-  grav_login_integration: false
-```
+With the default settings, the honeypot and form timing checks reject a bad request before it is scored. The `time_too_fast` score only comes into play when `spam.min_time_seconds` is higher than `security.form_timing.min_time`.
 
-**Authentication Modes:**
+### Rate limits
 
-1. **Open Commenting** (default):
-   ```yaml
-   authentication:
-     allow_guests: true
-     require_login: false
-   ```
+| Key | Default | Description |
+|---|---|---|
+| `security.rate_limit.enabled` | `true` | Turn rate limiting on. |
+| `security.rate_limit.max_requests` | `10` | Posting attempts allowed per time window. |
+| `security.rate_limit.time_window` | `300` | Window length in seconds. |
+| `security.rate_limit.timeout_duration` | `600` | Seconds someone is locked out after going over. |
+| `security.rate_limit.member_max_requests` | `0` | Limit for logged-in users, who are counted per account. `0` uses `max_requests`. |
+| `security.rate_limit.max_per_day` | `0` | Comments allowed per visitor or account in 24 hours. `0` turns it off. |
 
-2. **Members Only**:
-   ```yaml
-   authentication:
-     allow_guests: false
-     require_login: true
-     grav_login_integration: true
-   ```
+Guests are counted by IP address and members by account, so a member on a shared network is not penalised for someone else's comments.
 
-3. **Optional Login**:
-   ```yaml
-   authentication:
-     allow_guests: true
-     require_login: false
-     grav_login_integration: true
-   ```
+### Automatic blocking
 
-## Security Settings
+Turn on **Auto-block** (`security.auto_block.enabled`) to stop addresses that keep posting spam. Each spam comment from an address is a strike. A comment counts when it is stored as spam on posting, or when a moderator marks it as spam. When the strikes inside the window reach the limit, the address cannot post for a while.
 
-### Security Configuration
+| Key | Default | Description |
+|---|---|---|
+| `security.auto_block.enabled` | `false` | Turn automatic blocking on. |
+| `security.auto_block.spam_count` | `3` | Spam comments that trigger a block. |
+| `security.auto_block.window_hours` | `24` | The window those comments are counted in. |
+| `security.auto_block.block_hours` | `24` | How long a block lasts. `0` blocks until you remove it. |
+
+See and remove blocks in Admin2 under **Comments > Blocked addresses**. Blocks are stored in `user/data/comments-pro/blocked.json`.
+
+Comments discarded for scoring over the delete threshold are not stored and do not count. Strikes and blocks are keyed by a salted hash of the address, so they work whether **Track IP addresses** is on or off.
+
+### IP blocklist
+
+`security.ip_blocklist` lists addresses that can never post. Each entry can be an exact address, a wildcard or a CIDR range, for IPv4 or IPv6:
 
 ```yaml
 security:
-  # Enable CSRF protection
-  csrf_protection: true
-  
-  # Track IP addresses (disable for GDPR)
-  track_ip_addresses: true
-  
-  # Rate limiting configuration
-  rate_limit:
-    enabled: true
-    max_requests: 10          # Max comments per IP
-    time_window: 300          # Within 5 minutes
-    timeout_duration: 600     # 10 minute penalty
-  
-  # Form timing validation
-  form_timing:
-    enabled: true
-    min_time: 3              # Minimum seconds
-    max_time: 3600           # Maximum seconds (1 hour)
-  
-  # IP blocklist (supports wildcards and CIDR)
   ip_blocklist:
-    - '192.168.1.100'        # Specific IP
-    - '10.0.0.*'             # Wildcard range
-    - '172.16.0.0/12'        # CIDR notation
+    - 203.0.113.7
+    - 192.168.1.*
+    - 10.0.0.0/8
+    - 2001:db8::/32
 ```
 
-**Security Profiles:**
+The **Block IP** button on a comment adds its address here.
 
-1. **Maximum Security**:
-   ```yaml
-   security:
-     csrf_protection: true
-     track_ip_addresses: true
-     rate_limit:
-       enabled: true
-       max_requests: 5
-       time_window: 300
-       timeout_duration: 1800
-   ```
+> [!NOTE]
+> The address Comments Pro sees comes from Grav core. Forwarding headers such as `CF-Connecting-IP` and `X-Forwarded-For` only count when your site trusts them under `system.http_x_forwarded`. If you run behind Cloudflare or a reverse proxy, turn on the matching option there, or every visitor shares one address and rate limits hit them together.
 
-2. **GDPR Compliant**:
-   ```yaml
-   security:
-     csrf_protection: true
-     track_ip_addresses: false  # No IP storage
-     rate_limit:
-       enabled: true  # Still works with IP hashing
-   ```
+### Validation
 
-## Display Settings
+| Key | Default | Description |
+|---|---|---|
+| `security.validation.min_comment_length` | `0` | Minimum length of the comment after removing markup. `0` turns it off. |
+| `security.validation.require_valid_email` | `true` | Reject an email address that isn't valid. Only checked when an address is given. |
+| `security.form_timing.enabled` | `true` | Reject submissions that are too fast or too slow. |
+| `security.form_timing.min_time` | `3` | Fastest allowed submission, in seconds. |
+| `security.form_timing.max_time` | `3600` | Slowest allowed submission. After this the form needs a reload. |
 
-### Comment Display Configuration
+---
+
+## Privacy and GDPR
+
+### Hashed email addresses
+
+Turn on **Hash email addresses** (`privacy.hash_email_addresses`) and new comments store only a keyed hash of the commenter's email address, not the address itself. The hash is built with your site's `security.salt`, so do not change that salt once you rely on hashes.
+
+What this changes:
+
+- Moderators no longer see commenters' email addresses, in Admin2 or in exports.
+- Returning-commenter trust, the privacy tools and avatars still work, because they work from the hash.
+- With the Gravatar avatar service, Comments Pro also stores a hash of the address in the format Gravatar uses, so avatars keep working. With Multiavatar, nothing extra is stored, and the avatar is drawn from the hash.
+- Comments from logged-in users carry the account name, but not the account's email address.
+- Comments that already exist keep what they stored. The setting changes new comments only.
+
+### Consent
+
+Turn on **Consent required** (`privacy.consent_required`) to add a checkbox the commenter must tick. Set the text in `privacy.consent_text`. Simple markdown links work in it:
 
 ```yaml
-display:
-  # View mode: 'nested', 'tree', or 'flat'
-  view_mode: nested
-  
-  # Maximum visual nesting depth
-  nested_max_depth: 5
-  
-  # Form position: 'top' or 'bottom'
-  comment_form_position: bottom
-  
-  # Allow markdown links in comments
-  allow_links: true
-  
-  # Pagination: 'none', 'manual', or 'infinite'
-  pagination_type: manual
-  
-  # Comments per page
-  pagination_items: 10
-  
-  # Maximum comment length
-  max_characters: 5000
-  
-  # Show user avatars
-  show_avatars: true
-  
-  # Avatar size in pixels
-  avatar_size: 40
-
-  # Add the comments section after the page content, without a theme edit
-  auto_inject: false
-
-  # Page templates auto-inject applies to (e.g. [post])
-  auto_inject_templates: []
+privacy:
+  consent_required: true
+  consent_text: 'I agree to the [privacy policy](/privacy) and to my comment being published.'
 ```
 
-**Display Modes Explained:**
+If you leave the text empty, a default sentence is used. The server refuses a comment without consent and stores the time it was given as `consent_at`.
 
-1. **Nested Mode**: Simple indented replies
-   - Best for: Simple discussions
-   - Performance: Good
+### Storing IP addresses
 
-2. **Tree Mode**: Collapsible nested structure
-   - Best for: Deep discussions
-   - Performance: Moderate
+**Track IP addresses** (`security.track_ip_addresses`, on by default) stores each commenter's IP address with their comment. Turn it off and only a salted hash of the address is stored (`ip_hash`), which automatic blocking uses. Rate limits, the daily cap and guest votes also use salted hashes. The browser string (`user_agent`) is still stored, and the retention window below can remove it along with the hash.
 
-3. **Flat Mode**: Chronological with reply indicators
-   - Best for: High-volume comments
-   - Performance: Best
+### Retention
 
-## Markdown Editor Settings
+Three windows, in days, each off at `0`:
 
-### Editor Configuration
+| Key | What it does |
+|---|---|
+| `privacy.retention.purge_deleted_after_days` | Permanently remove comments that were deleted this long ago. |
+| `privacy.retention.purge_spam_after_days` | Permanently remove comments that were marked as spam this long ago. |
+| `privacy.retention.anonymize_ip_after_days` | Remove the IP address, its hash and the browser string from comments older than this. Votes stay valid. |
+
+When a comment is removed, its replies move up to its parent, so threads stay intact.
+
+The retention job runs every day at 03:23 from the Grav scheduler. It is only registered when at least one window is above 0, and it needs Grav's scheduler cron entry:
+
+```
+* * * * * cd /path/to/grav && php bin/grav scheduler 1>> /dev/null 2>&1
+```
+
+To run it by hand, or to see what it would do first:
+
+```
+$ bin/plugin comments-pro retention --dry-run
+$ bin/plugin comments-pro retention
+```
+
+### Export and erase a commenter's data
+
+When someone asks what you hold about them, or asks you to remove it, find their comments by email address. It works even when addresses are stored hashed.
+
+**In Admin2**, open **Comments > Privacy requests**, enter the address and press the lookup button. You see every matching comment with its page. **Export** downloads a JSON file. **Anonymize** and **Delete** ask you to confirm first. They follow the same rules as editing and deleting single comments, so a moderator who isn't allowed to delete other people's comments can't use **Delete** here either.
+
+**From the command line:**
+
+```
+$ bin/plugin comments-pro export jane@example.com --output=jane.json
+$ bin/plugin comments-pro erase jane@example.com
+$ bin/plugin comments-pro erase jane@example.com --delete --yes
+```
+
+- **Anonymize** changes the author to `Anonymous` and removes the email address and hash, avatar hash, IP address and its hash, browser string and account link. The text and votes stay.
+- **Delete** does the same, then empties the text and marks the comment deleted. [Retention](#retention) or a moderator removes the record for good later.
+- `erase` asks for confirmation unless you pass `--yes`.
+
+### Avatars
+
+With the default **Multiavatar** service, avatars are drawn on your own server from the commenter's email address or name, and nothing goes to a third party. A logged-in user's Grav account avatar is used first when they have one.
+
+> [!WARNING]
+> With **Gravatar**, the visitor's browser loads each avatar from gravatar.com, which tells Gravatar a hash of the commenter's email address and the visitor's IP address. Think about that for a site with strict privacy requirements.
+
+---
+
+## Live Updates
+
+New comments, votes and typing indicators reach visitors while a page is open.
+
+- **Ably**: set `realtime.transport` to `ably` and give `realtime.ably.api_key` your Ably key. The key stays on the server, and browsers only get short-lived tokens.
+- **Sync plugin**: used when there is no Ably key. It routes events to whichever transport you installed, such as sync-mercure for self-hosted server-sent events.
+- **Polling**: the fallback when neither is available. The page checks for changes every `realtime.check_interval` seconds.
+
+| Key | Default | Description |
+|---|---|---|
+| `realtime.enabled` | `true` | Turn live updates on. |
+| `realtime.transport` | `ably` | `ably` or `sync`. Ably is only used when a key is set. |
+| `realtime.check_interval` | `10` | Polling interval in seconds. A Sync transport may set its own. |
+| `realtime.notifications` | `true` | Tell visitors about new comments. |
+| `realtime.notification_position` | `top-right` | `top-right`, `top-left`, `bottom-right` or `bottom-left`. |
+| `realtime.auto_update` | `true` | Add new comments to the list automatically. |
+| `realtime.show_update_button` | `true` | With auto update off, show a "Load N new comments" button. |
+| `realtime.typing_enabled` | `true` | Show who is typing. |
+| `realtime.heartbeat_seconds` | `5` | How often a typing visitor announces themselves again. |
+| `realtime.ably.api_key` | none | Your Ably API key. |
+| `realtime.ably.namespace` | `comments` | Prefix for Ably channel names. |
+
+Live events carry only a comment's id, parent id and status. They never include email addresses or IP addresses.
+
+---
+
+## Moderating Comments
+
+### In Admin2
+
+**Comments** in the Admin2 sidebar has three tabs.
+
+- **Comments**: a table of every comment with search, filters for status and page, sortable columns and counts for each status. Row buttons approve, mark pending, unpublish, mark as spam, delete, edit the text and block the IP address. Tick several rows for bulk actions. **Export** downloads every comment as a YAML file.
+- **Privacy requests**: look up, export, anonymize or delete a commenter's data by email address.
+- **Blocked addresses**: addresses blocked automatically for spam, each with an **Unblock** button. Addresses you add by hand stay in the IP blocklist setting.
+
+Viewing needs the `api.system.read` permission and changing things needs `api.system.write`.
+
+### In the classic admin
+
+If you use the classic Admin plugin, **Comments Moderation** appears in its menu. It needs `admin.super`, and offers filters, statistics, bulk actions, an edit window, IP blocking and an export.
+
+### On the page
+
+Moderators can moderate straight from the comments section with the panel on each comment.
+
+---
+
+## Command Line
+
+Run these from your site root.
+
+| Command | What it does |
+|---|---|
+| `bin/plugin comments-pro retention [--dry-run]` | Apply the retention windows. `--dry-run` shows what would change and writes nothing. |
+| `bin/plugin comments-pro rebuild-index` | Recount published comments per commenter. Run it after importing comments or editing `comments.yaml` files by hand. |
+| `bin/plugin comments-pro export <email> [--output=<file>]` | Print every comment from that address as JSON, or write it to a file. |
+| `bin/plugin comments-pro erase <email> [--delete] [--yes]` | Anonymize every comment from that address. `--delete` also empties the text and marks the comments deleted. |
+
+---
+
+## Common Scenarios
+
+### A blog that publishes returning commenters straight away
+
+New commenters wait for review. Anyone logged in, and anyone with a published comment already, skips the queue. Moderators get an email, and repeat spammers are blocked for two days.
 
 ```yaml
-markdown_editor:
-  # Enable markdown editor with toolbar
-  enabled: true
-  
-  # Auto-resize textarea as user types
-  auto_resize: true
-  
-  # Textarea dimensions
-  min_height: 100
-  max_height: 400
-```
-
-**Editor Customization:**
-
-For custom toolbar buttons, modify the template:
-```twig
-data-markdown-toolbar="bold,italic,link,heading,quote,code,unordered_list,ordered_list"
-```
-
-## Real-time Updates Settings
-
-### Real-time Features Configuration
-
-```yaml
-realtime:
-  # Enable automatic polling for updates
-  enabled: true
-  
-  # Base check interval (seconds)
-  # Adaptive: halves on high activity, doubles on low
-  check_interval: 10
-  
-  # Show notifications for new comments
-  notifications: true
-  
-  # Notification position
-  notification_position: top-right
-  
-  # Auto-update comment list
-  auto_update: true
-  
-  # Show manual update button
-  show_update_button: true
-```
-
-**Real-time Modes:**
-
-1. **Full Real-time**:
-   ```yaml
-   realtime:
-     enabled: true
-     check_interval: 5
-     auto_update: true
-   ```
-
-2. **Notification Only**:
-   ```yaml
-   realtime:
-     enabled: true
-     notifications: true
-     auto_update: false
-     show_update_button: true
-   ```
-
-## Common Configuration Scenarios
-
-### Blog Comments
-
-```yaml
-# Ideal for blog posts with moderate traffic
-enabled: true
 moderation:
   enabled: true
   default_status: pending
+  auto_approve_registered: true
   auto_approve_previous: true
-spam:
-  enabled: true
-  spam_threshold: 40
+  trust_threshold: 1
+  notify_moderators: true
+  notify_emails:
+    - editor@example.com
+authentication:
+  require_email: true
+security:
+  auto_block:
+    enabled: true
+    spam_count: 3
+    window_hours: 24
+    block_hours: 48
 display:
-  view_mode: nested
   pagination_type: manual
   pagination_items: 20
-realtime:
-  enabled: false  # Not needed for blogs
 ```
 
-### Community Forum
+### An EU news site
+
+No readable email addresses or IP addresses, a consent checkbox, and daily cleanup of spam, deleted comments and old addresses.
 
 ```yaml
-# High-engagement community discussions
-enabled: true
-moderation:
-  enabled: true
-  auto_approve_registered: true
-authentication:
-  require_login: true
-display:
-  view_mode: tree
-  nested_max_depth: 10
-  pagination_type: infinite
-realtime:
-  enabled: true
-  check_interval: 5
-```
-
-### Corporate Website
-
-```yaml
-# Strict moderation, no spam
-enabled: true
 moderation:
   enabled: true
   default_status: pending
-spam:
-  enabled: true
-  spam_threshold: 30
-  delete_threshold: 50
+authentication:
+  require_email: true
 security:
-  rate_limit:
-    max_requests: 3
-    time_window: 600
+  track_ip_addresses: false
+privacy:
+  hash_email_addresses: true
+  consent_required: true
+  consent_text: 'I agree to the [privacy policy](/privacy) and to my comment being published.'
+  retention:
+    purge_deleted_after_days: 30
+    purge_spam_after_days: 14
+    anonymize_ip_after_days: 90
+```
+
+Remember to set up Grav's scheduler cron entry so the retention job runs.
+
+### Members only
+
+```yaml
 authentication:
   allow_guests: false
   require_login: true
+security:
+  rate_limit:
+    member_max_requests: 20
+    max_per_day: 50
+display:
+  allow_guest_voting: false
 ```
 
-### News Website
+### A busy site
 
 ```yaml
-# High volume, real-time discussions
-enabled: true
-moderation:
-  enabled: true
-  auto_approve_registered: true
+cache_lifetime: 900
 display:
   view_mode: flat
-  pagination_type: infinite
-  pagination_items: 50
+  pagination_type: manual
+  pagination_items: 10
 realtime:
-  enabled: true
-  check_interval: 10
-  auto_update: true
-```
-
-## Performance Tuning
-
-### High-Traffic Optimization
-
-```yaml
-# Optimize for performance
-display:
-  view_mode: flat           # Fastest rendering
-  pagination_type: manual   # Load on demand
-  pagination_items: 25      # Balance load
-  show_avatars: false       # Reduce requests
-
-realtime:
-  enabled: false            # Reduce server load
-  # Or use longer intervals
   check_interval: 30
-
-# Aggressive caching (if using Grav cache)
-cache_lifetime: 3600        # 1 hour
 ```
 
-### Low-Traffic Optimization
+### A strict site
 
 ```yaml
-# Rich features for engaged users
-display:
-  view_mode: tree
-  pagination_type: none     # Show all
-  show_avatars: true
-
-markdown_editor:
+moderation:
   enabled: true
-  auto_resize: true
-
-realtime:
-  enabled: true
-  check_interval: 5         # Quick updates
+  default_status: pending
+  moderators_can_edit: false
+  moderators_can_delete: false
+spam:
+  spam_threshold: 30
+  delete_threshold: 50
+  min_time_seconds: 8
+security:
+  validation:
+    min_comment_length: 20
+  rate_limit:
+    max_requests: 3
+    max_per_day: 10
+  auto_block:
+    enabled: true
 ```
-
-## Configuration Best Practices
-
-1. **Start Conservative**: Begin with moderation enabled and adjust based on spam levels
-2. **Monitor Spam Scores**: Check admin panel to fine-tune spam thresholds
-3. **Test Rate Limits**: Ensure legitimate users aren't blocked
-4. **Cache Considerations**: Clear cache after configuration changes
-5. **Backup Configuration**: Keep versioned copies of your config
-
-## Troubleshooting Configuration
-
-### Comments Not Saving
-
-Check:
-- File permissions on `user/data/`
-- `csrf_protection` conflicts
-- Rate limiting too strict
-
-### Spam Getting Through
-
-Adjust:
-- Lower `spam_threshold`
-- Add keywords to `blacklist`
-- Enable `form_timing`
-
-### Performance Issues
-
-Try:
-- Switch to `flat` view mode
-- Enable pagination
-- Disable real-time updates
-- Reduce avatar size or disable
-
-### Authentication Problems
-
-Verify:
-- Grav Login plugin installed
-- `require_login` matches your needs
-- Session configuration correct
 
 ---
 
-# Theming & Customization Guide
+## Theming
 
-This guide covers how to customize the appearance and behavior of the Comments Pro plugin to match your theme and requirements.
+### Overriding templates
 
-## Table of Contents
+The comments templates live in the plugin's `templates/partials/` folder. To change one, copy it into your theme with the same filename. Comments Pro adds its folder to the end of Twig's search path, so your theme's copy is found first:
 
-1. [Template Override System](#template-override-system)
-2. [CSS Customization](#css-customization)
-3. [JavaScript Hooks](#javascript-hooks)
-4. [Template Variables](#template-variables)
-5. [Custom View Modes](#custom-view-modes)
-6. [Theme Integration Examples](#theme-integration-examples)
-7. [Advanced Customization](#advanced-customization)
-
-## Template Override System
-
-### Override Hierarchy
-
-The plugin looks for template overrides in this order:
-
-1. `user/themes/your-theme/templates/plugins/comments-pro/`
-2. `user/plugins/comments-pro/templates/`
-
-### Available Templates
-
-```text
-templates/
-├── partials/
-│   ├── comments-section.html.twig          # Main wrapper
-│   ├── _comments-base.html.twig             # Base template with variables
-│   ├── _comments-header.html.twig           # Comment count and sort controls
-│   ├── _comment-form.html.twig              # Comment submission form
-│   ├── _comment.html.twig                   # Individual comment display
-│   ├── _comments-list.html.twig             # Nested view
-│   ├── _comments-tree.html.twig             # Tree view (collapsible)
-│   ├── _comments-flat.html.twig             # Flat/chronological view
-│   ├── _login-form.html.twig                # Inline login form
-│   └── _vote-count.html.twig                # Vote buttons and count
-└── admin/
-    └── templates/                           # Admin interface templates
+```
+user/themes/your-theme/templates/partials/
+├── comments-section.html.twig
+├── _comment.html.twig
+└── _comment-form.html.twig
 ```
 
-### Basic Template Override
+The partials are:
 
-Create a directory in your theme:
+| File | Purpose |
+|---|---|
+| `comments-section.html.twig` | The main entry point. |
+| `_comments-base.html.twig` | Variables and the JavaScript configuration. |
+| `_comments-header.html.twig` | Title and count. |
+| `_comments-sort-controls.html.twig` | The sort menu and the new comments button. |
+| `_comments-list.html.twig`, `_comments-tree.html.twig`, `_comments-flat.html.twig` | The three views. |
+| `_comment.html.twig` | One comment. |
+| `_comment-form.html.twig` | The comment form. |
+| `_login-form.html.twig` | The inline login form. |
+| `_vote-count.html.twig` | The score element a vote returns. |
 
-```bash
-mkdir -p user/themes/your-theme/templates/plugins/comments-pro/partials/
-```
+> [!WARNING]
+> Start from a copy of the original. `_comment.html.twig` holds the vote, edit and moderator controls, so a replacement that leaves them out removes those features. The scripts also look for certain IDs and classes. Keep `#comments-pro-section`, `#comments-list`, `#comments-count`, `#comment-<id>`, `.comment-container`, `#vote-count-<id>`, `.comment-form`, `.btn-reply`, `.btn-edit`, `.btn-vote` and the moderator panel's `.moderator-actions-panel`.
 
-Copy and modify any template:
+### Variables and functions in templates
 
-```bash
-cp user/plugins/comments-pro/templates/partials/_comment.html.twig \
-   user/themes/your-theme/templates/plugins/comments-pro/partials/
-```
+Inside the comments templates you can use:
 
-### Example: Custom Comment Template
+| Name | What it is |
+|---|---|
+| `view_mode` | `tree`, `list` or `flat`. |
+| `max_depth` | The nesting depth for this section. |
+| `allow_voting` | Voting is on for this section and the current user may vote. |
+| `show_vote_counts` | Scores are shown. |
+| `is_moderator` | The current user is a moderator. |
+| `render_query` | The query string that carries this section's non-default options. |
+| `comment` | The stored comment, in `_comment.html.twig`. |
+| `comments_can_edit(comment)`, `comments_can_delete(comment)` | Whether the current user may edit or delete a comment. |
+| `comments_can_vote()`, `comments_is_moderator()` | Whether the current user may vote, or is a moderator. |
+| `comment\|comment_avatar` | The avatar URL for a comment, or empty when avatars are off. The older `email\|avatar_url` filter still works. |
+| `comment.text\|comment_text_render` | The comment's text as safe HTML. |
 
-```twig
-{# user/themes/your-theme/templates/plugins/comments-pro/partials/_comment.html.twig #}
-<article class="comment {{ comment.status }}" id="comment-{{ comment.id }}">
-    <div class="comment-avatar">
-        {% if config.plugins['comments-pro'].display.show_avatars %}
-            <img src="{{ comment.email|avatar_url }}" 
-                 alt="{{ comment.author }}" 
-                 class="avatar">
-        {% endif %}
-    </div>
-    
-    <div class="comment-content">
-        <header class="comment-meta">
-            <h4 class="comment-author">{{ comment.author }}</h4>
-            <time class="comment-date" 
-                  datetime="{{ comment.date|date('c') }}">
-                {{ comment.date|date('M j, Y \\a\\t g:i A') }}
-            </time>
-            
-            {# Custom: Add user badge for registered users #}
-            {% if comment.logged_in %}
-                <span class="user-badge">Verified Member</span>
-            {% endif %}
-        </header>
-        
-        <div class="comment-text">
-            {{ comment.text|comment_text_render }}
-        </div>
-        
-        {# Custom: Social sharing #}
-        <div class="comment-actions">
-            {% include 'partials/_vote-count.html.twig' %}
-            
-            <button class="reply-button" 
-                    onclick="toggleReplyForm('{{ comment.id }}')">
-                Reply
-            </button>
-            
-            <button class="share-comment" 
-                    data-comment-id="{{ comment.id }}">
-                Share
-            </button>
-        </div>
-    </div>
-    
-    {# Nested replies #}
-    {% if comment.replies is not empty %}
-        <div class="comment-replies">
-            {% for reply in comment.replies %}
-                {% include 'partials/_comment.html.twig' with {'comment': reply} %}
-            {% endfor %}
-        </div>
-    {% endif %}
-</article>
-```
+A comment has these fields: `id`, `parent_id`, `author`, `email` (empty when hashed), `text`, `date`, `status`, `upvotes`, `downvotes`, `user_id`, `edited`, `spam_score` and `replies`.
 
-## CSS Customization
+### CSS
 
-### CSS Custom Properties
-
-The plugin uses CSS custom properties for easy theming:
+Set `built_in_css: false` to drop the plugin's stylesheet, or override its custom properties after it loads. The accent color setting sets the primary pair for you.
 
 ```css
-/* Override in your theme's CSS */
 :root {
-    /* Primary colors */
-    --comments-color-primary: #007bff;
-    --comments-color-primary-hover: #0056b3;
-    
-    /* Text colors */
-    --comments-color-text: #333;
-    --comments-color-text-light: #666;
-    --comments-color-text-muted: #999;
-    
-    /* Background colors */
-    --comments-color-bg: #ffffff;
-    --comments-color-bg-light: #f8f9fa;
-    --comments-color-bg-alt: #e9ecef;
-    
-    /* Border colors */
-    --comments-color-border: #dee2e6;
-    --comments-color-border-light: #e9ecef;
-    
-    /* Status colors */
-    --comments-color-success: #28a745;
-    --comments-color-warning: #ffc107;
-    --comments-color-error: #dc3545;
-    --comments-color-info: #17a2b8;
-    
-    /* Spacing */
-    --comments-spacing-xs: 0.25rem;
-    --comments-spacing-sm: 0.5rem;
-    --comments-spacing-md: 1rem;
-    --comments-spacing-lg: 1.5rem;
-    --comments-spacing-xl: 3rem;
-    
-    /* Typography */
-    --comments-font-family: inherit;
-    --comments-font-size: 1rem;
-    --comments-font-size-sm: 0.875rem;
-    --comments-line-height: 1.5;
-    
-    /* Borders */
-    --comments-border-radius: 0.375rem;
-    --comments-border-width: 1px;
-    
-    /* Shadows */
-    --comments-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-    --comments-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
-    --comments-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    --comments-color-primary: #0f766e;
+    --comments-color-primary-hover: #115e59;
+    --comments-color-bg-primary: #fffdf8;
 }
 ```
 
-### Disable Built-in CSS
+The properties you are most likely to want:
 
-To use completely custom styles:
+| Property | Controls |
+|---|---|
+| `--comments-color-primary`, `--comments-color-primary-hover` | Buttons and links. |
+| `--comments-color-text`, `--comments-color-text-light`, `--comments-color-text-muted` | Text colors. |
+| `--comments-color-border`, `--comments-color-border-light` | Borders. |
+| `--comments-color-bg-primary`, `--comments-color-bg-secondary` | Backgrounds. |
+| `--comments-color-success`, `--comments-color-error`, `--comments-color-warning`, `--comments-color-info` | Toasts and status colors. |
+| `--comments-color-upvote`, `--comments-color-downvote` | Vote buttons. |
+| `--comments-color-gray-50` to `-950` | The gray scale the stylesheet builds on. |
 
-```yaml
-# In comments-pro.yaml
-built_in_css: false
-```
+The built-in dark styles apply when a `dark` class is on `<html>` or `<body>`. If your theme marks dark mode another way, set the properties above under your own selector.
 
-Then create your own CSS:
+Useful classes: `.comments-section`, `.comment-container` (with `.status-<status>` and `.comment-reply`), `.comment-text`, `.comment-header`, `.comment-actions`, `.comment-form`, `.form-field-author`, `.form-field-email`, `.form-field-text`, `.vote-score` and `.status-badge`.
 
-```css
-/* Your theme's CSS file */
-.comments-section {
-    /* Your custom styles */
-}
+### JavaScript events
 
-.comment-form {
-    /* Form styling */
-}
+Comments Pro dispatches these on `document`, and they bubble:
 
-.comment {
-    /* Individual comment styling */
-}
-```
-
-### Dark Mode Support
-
-```css
-/* Automatic dark mode */
-@media (prefers-color-scheme: dark) {
-    :root {
-        --comments-color-text: #e9ecef;
-        --comments-color-text-light: #adb5bd;
-        --comments-color-bg: #212529;
-        --comments-color-bg-light: #343a40;
-        --comments-color-border: #495057;
-    }
-}
-
-/* Manual dark mode toggle */
-[data-theme="dark"] {
-    --comments-color-text: #e9ecef;
-    --comments-color-text-light: #adb5bd;
-    --comments-color-bg: #212529;
-    --comments-color-bg-light: #343a40;
-    --comments-color-border: #495057;
-}
-```
-
-### Responsive Design
-
-```css
-/* Mobile-first responsive design */
-.comments-section {
-    padding: var(--comments-spacing-md);
-}
-
-.comment {
-    margin-bottom: var(--comments-spacing-lg);
-}
-
-.comment-form {
-    display: grid;
-    gap: var(--comments-spacing-md);
-}
-
-@media (min-width: 768px) {
-    .comment-form {
-        grid-template-columns: 1fr 1fr;
-    }
-    
-    .comment-form .form-field-text {
-        grid-column: 1 / -1;
-    }
-}
-
-/* Nested comment indentation */
-.comment-replies {
-    margin-left: var(--comments-spacing-lg);
-    border-left: 2px solid var(--comments-color-border-light);
-    padding-left: var(--comments-spacing-md);
-}
-
-@media (max-width: 767px) {
-    .comment-replies {
-        margin-left: var(--comments-spacing-md);
-    }
-}
-```
-
-## JavaScript Hooks
-
-### Available Events
-
-The plugin dispatches custom events you can listen to:
+| Event | `event.detail` | When |
+|---|---|---|
+| `comments:loaded` | `{count, page}` | The list was rendered or more comments were loaded. `page` is the page route. |
+| `comment:added` | `{id, parentId, status}` | A comment or reply was posted. |
+| `comment:updated` | `{id}` | A comment was edited. |
+| `comment:deleted` | `{id}` | A comment was deleted from the page. |
+| `comment:voted` | `{id, vote, score}` | A vote was accepted. `score` is `null` when scores are hidden. |
+| `comments:realtime-update` | `{changes}` | The live update channel reported changes. |
 
 ```javascript
-// Comment events
-document.addEventListener('comments:loaded', function(event) {
-    console.log('Comments loaded:', event.detail);
-});
-
-document.addEventListener('comments:added', function(event) {
-    console.log('New comment added:', event.detail);
-});
-
-document.addEventListener('comments:updated', function(event) {
-    console.log('Comments updated:', event.detail);
-});
-
-document.addEventListener('comments:error', function(event) {
-    console.log('Comment error:', event.detail);
-});
-
-// Form events
-document.addEventListener('commentForm:submit', function(event) {
-    console.log('Form submitted:', event.detail);
-});
-
-document.addEventListener('commentForm:reset', function(event) {
-    console.log('Form reset:', event.detail);
-});
-
-// Real-time events
-document.addEventListener('comments:realtime:update', function(event) {
-    console.log('Real-time update:', event.detail);
+document.addEventListener('comment:added', function (event) {
+    console.log(event.detail.id, event.detail.status);
 });
 ```
 
-### Custom JavaScript Integration
+The older `commentPosted` event still fires too. After you replace comment markup yourself, call `CommentsCore.reinitialize()` to attach the handlers again.
 
-```javascript
-// Initialize custom comment features
-document.addEventListener('DOMContentLoaded', function() {
-    initCommentFeatures();
-});
+---
 
-function initCommentFeatures() {
-    // Add reading time to comments
-    addReadingTime();
-    
-    // Setup comment highlighting
-    setupCommentHighlighting();
-    
-    // Initialize social sharing
-    initSocialSharing();
-}
+## Endpoints
 
-function addReadingTime() {
-    document.querySelectorAll('.comment-text').forEach(function(element) {
-        const text = element.textContent;
-        const words = text.split(/\s+/).length;
-        const readingTime = Math.ceil(words / 200); // 200 WPM
-        
-        if (readingTime > 1) {
-            const badge = document.createElement('span');
-            badge.className = 'reading-time';
-            badge.textContent = `${readingTime} min read`;
-            
-            const meta = element.parentNode.querySelector('.comment-meta');
-            meta.appendChild(badge);
-        }
-    });
-}
+The comment endpoint is `/_comments/<page-route>`. It is built for HTMX, so most responses are HTML. Posts are form-encoded, not JSON.
 
-function setupCommentHighlighting() {
-    // Highlight linked comments
-    const hash = window.location.hash;
-    if (hash.startsWith('#comment-')) {
-        const commentElement = document.querySelector(hash);
-        if (commentElement) {
-            commentElement.classList.add('highlighted');
-            commentElement.scrollIntoView({ behavior: 'smooth' });
-        }
-    }
-}
+| Request | What it does |
+|---|---|
+| `GET /_comments/<page-route>` | The comment list as HTML. Query: `limit`, `offset`, `sort`, `status`, `view`, `depth`, `voting`, `per_page`. |
+| `GET ...?count_only=1` | The visible comment count as plain text. |
+| `GET ...?id=<id>&action=replies` | One comment's replies as HTML. |
+| `GET ...?check_updates=1&since=<ISO date>` | JSON saying whether comments changed. |
+| `POST /_comments/<page-route>` | Add a comment. Fields: `author`, `email`, `text`, `parent_id`, `nonce`, `form_timestamp` and, when consent is required, `consent=1`. |
+| `PUT ...?id=<id>` | Edit a comment's text. |
+| `PUT ...?id=<id>&action=vote` | Vote with `type=up` or `type=down`. |
+| `PATCH ...?id=<id>` | Change status with `status=published`, `pending`, `unpublished`, `spam` or `deleted`. |
+| `DELETE ...?id=<id>` | Soft delete. |
 
-function initSocialSharing() {
-    document.querySelectorAll('.share-comment').forEach(function(button) {
-        button.addEventListener('click', function() {
-            const commentId = this.dataset.commentId;
-            const url = `${window.location.origin}${window.location.pathname}#comment-${commentId}`;
-            
-            if (navigator.share) {
-                navigator.share({
-                    title: 'Check out this comment',
-                    url: url
-                });
-            } else {
-                // Fallback: copy to clipboard
-                navigator.clipboard.writeText(url);
-                showToast('Link copied to clipboard!');
-            }
-        });
-    });
-}
-```
+Only adding a comment checks the nonce. Votes, edits, status changes and deletes are checked against the logged-in user's permissions.
 
-### Extending Plugin Functionality
+---
 
-```javascript
-// Extend the Comments core
-if (window.CommentsCore) {
-    // Add custom validation
-    CommentsCore.addValidator('profanity', function(text) {
-        const profanityWords = ['badword1', 'badword2'];
-        const hasProfanity = profanityWords.some(word => 
-            text.toLowerCase().includes(word)
-        );
-        
-        if (hasProfanity) {
-            return 'Please keep comments family-friendly';
-        }
-        return null; // Valid
-    });
-    
-    // Add custom formatter
-    CommentsCore.addFormatter('mentions', function(text) {
-        return text.replace(/@(\w+)/g, '<span class="mention">@$1</span>');
-    });
-}
-```
+## Where Things Are Stored
 
-## Template Variables
+| What | Where |
+|---|---|
+| Comments | `comments.yaml` in each page's folder. |
+| Commenter index (for auto-approval) | `user/data/comments-pro/commenters.json` |
+| Automatic blocks | `user/data/comments-pro/blocked.json` |
+| Spam strikes toward blocks | `user/data/comments-pro/spam-strikes.json` |
+| Daily post times | `user/data/comments-pro/daily-posts.json` |
+| Rate limit data | `cache/comments-pro-rate-limit.json` |
 
-### Available Variables in Templates
+---
 
-```twig
-{# Global plugin configuration #}
-{{ config.plugins['comments-pro'] }}
+## Troubleshooting
 
-{# Current page object #}
-{{ page }}
+**Comments don't show.** Check that the plugin is enabled, that the page does not say `comments: false`, and that your template calls `comments_section()` or auto-inject covers the page's template. Then run `bin/grav clear`.
 
-{# Comment data #}
-{{ comment.id }}
-{{ comment.author }}
-{{ comment.email }}
-{{ comment.text }}
-{{ comment.html }}           {# Rendered HTML #}
-{{ comment.date }}
-{{ comment.status }}
-{{ comment.parent_id }}
-{{ comment.score }}
-{{ comment.votes.up }}
-{{ comment.votes.down }}
-{{ comment.replies }}        {# Array of reply comments #}
-{{ comment.ip_address }}     {# If tracking enabled #}
-{{ comment.logged_in }}      {# Boolean #}
+**The list never loads.** Open the browser's console and network tab. The list loads from `/_comments/<page-route>`. Make sure **Built-in JS** is on so HTMX loads, and that your web server passes that path to Grav.
 
-{# View configuration #}
-{{ view_mode }}              {# 'nested', 'tree', 'flat' #}
-{{ form_position }}          {# 'top', 'bottom' #}
-{{ api_base }}               {# API endpoint URL #}
-{{ pagination_type }}        {# 'none', 'manual', 'infinite' #}
-{{ pagination_items }}       {# Number per page #}
-{{ realtime_enabled }}       {# Boolean #}
+**A comment can't be saved.** The page's folder must be writable by the web server, because `comments.yaml` is written there.
 
-{# User information #}
-{{ grav.user }}              {# Current user object #}
-{{ is_logged_in }}           {# Boolean #}
-```
+**"Form submission too fast or too slow".** The form's timestamp must be between **Form timing min** and **max** seconds old. A custom form needs a hidden `form_timestamp` field with the current Unix time, and a nonce from `nonce_field('comments-pro')`.
 
-### Custom Template Variables
+**Everyone is rate limited at once.** You are probably behind Cloudflare or a proxy. Turn on the matching option under `system.http_x_forwarded`.
 
-Add custom variables in your template override:
+**Moderators don't get emails.** The Email plugin must be enabled and set up, moderation must be on so comments land as `pending`, and the Grav log shows a line starting `Comments Pro: moderator notification` when a message is skipped.
 
-```twig
-{# _comments-base.html.twig #}
-{% set custom_config = {
-    'show_user_badges': true,
-    'enable_threading': comment_depth < 3,
-    'social_sharing': true
-} %}
+**A returning commenter isn't trusted.** Trust needs moderation on, a stored email address or a login, and at least **Trust threshold** published comments. After importing comments, run `bin/plugin comments-pro rebuild-index`.
 
-{# Pass to child templates #}
-{% block content %}
-    {# Template content with custom_config available #}
-{% endblock %}
-```
+**Retention does nothing.** At least one window must be above 0, and Grav's scheduler cron entry must be installed. Use `bin/plugin comments-pro retention --dry-run` to see what it would do.
 
-## Custom View Modes
-
-### Creating a Custom View Mode
-
-1. **Create the template:**
-
-```twig
-{# user/themes/your-theme/templates/plugins/comments-pro/partials/_comments-cards.html.twig #}
-<div class="comments-cards-view">
-    {% for comment in comments %}
-        <div class="comment-card">
-            <div class="card-header">
-                <img src="{{ comment.email|avatar_url }}" alt="{{ comment.author }}">
-                <div class="author-info">
-                    <h4>{{ comment.author }}</h4>
-                    <time>{{ comment.date|date('M j') }}</time>
-                </div>
-            </div>
-            <div class="card-body">
-                {{ comment.text|comment_text_render }}
-            </div>
-            {% if comment.replies %}
-                <div class="card-replies">
-                    {{ comment.replies|length }} replies
-                    <button onclick="toggleReplies('{{ comment.id }}')">
-                        Show/Hide
-                    </button>
-                </div>
-            {% endif %}
-        </div>
-    {% endfor %}
-</div>
-```
-
-2. **Modify the controller to use your template:**
-
-```php
-// In a custom plugin or theme function
-public function selectCommentsTemplate($viewMode) {
-    switch ($viewMode) {
-        case 'cards':
-            return 'partials/_comments-cards.html.twig';
-        case 'timeline':
-            return 'partials/_comments-timeline.html.twig';
-        default:
-            return 'partials/_comments-list.html.twig';
-    }
-}
-```
-
-3. **Add CSS for the new view:**
-
-```css
-.comments-cards-view {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: var(--comments-spacing-lg);
-}
-
-.comment-card {
-    background: var(--comments-color-bg);
-    border: var(--comments-border-width) solid var(--comments-color-border);
-    border-radius: var(--comments-border-radius);
-    padding: var(--comments-spacing-md);
-    box-shadow: var(--comments-shadow);
-}
-
-.card-header {
-    display: flex;
-    align-items: center;
-    gap: var(--comments-spacing-sm);
-    margin-bottom: var(--comments-spacing-md);
-}
-```
-
-## Theme Integration Examples
-
-### Bootstrap Integration
-
-```twig
-{# Bootstrap-styled comment form #}
-<form class="comment-form" 
-      hx-post="{{ api_base }}" 
-      hx-target="#comments-list">
-    
-    <div class="row">
-        <div class="col-md-6">
-            <div class="mb-3">
-                <label for="author" class="form-label">Name *</label>
-                <input type="text" 
-                       class="form-control" 
-                       name="author" 
-                       id="author" 
-                       required>
-            </div>
-        </div>
-        <div class="col-md-6">
-            <div class="mb-3">
-                <label for="email" class="form-label">Email</label>
-                <input type="email" 
-                       class="form-control" 
-                       name="email" 
-                       id="email">
-            </div>
-        </div>
-    </div>
-    
-    <div class="mb-3">
-        <label for="text" class="form-label">Comment *</label>
-        <textarea class="form-control" 
-                  name="text" 
-                  id="text" 
-                  rows="4" 
-                  required></textarea>
-    </div>
-    
-    {{ nonce_field('comments-pro')|raw }}
-    
-    <button type="submit" class="btn btn-primary">
-        <i class="fas fa-comment"></i> Post Comment
-    </button>
-</form>
-```
-
-### Tailwind CSS Integration
-
-```twig
-{# Tailwind-styled comment #}
-<article class="bg-white rounded-lg shadow-md p-6 mb-6">
-    <div class="flex items-start space-x-4">
-        <img class="w-10 h-10 rounded-full" 
-             src="{{ comment.email|avatar_url }}" 
-             alt="{{ comment.author }}">
-        
-        <div class="flex-1 min-w-0">
-            <div class="flex items-center space-x-2">
-                <h3 class="text-sm font-semibold text-gray-900">
-                    {{ comment.author }}
-                </h3>
-                <time class="text-sm text-gray-500">
-                    {{ comment.date|date('M j, Y') }}
-                </time>
-            </div>
-            
-            <div class="mt-2 text-sm text-gray-700">
-                {{ comment.text|comment_text_render }}
-            </div>
-            
-            <div class="mt-4 flex items-center space-x-4">
-                <button class="text-sm text-blue-600 hover:text-blue-800">
-                    Reply
-                </button>
-                <div class="flex items-center space-x-1">
-                    <button class="text-gray-400 hover:text-blue-600">
-                        👍 {{ comment.votes.up }}
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-</article>
-```
-
-### Foundation Integration
-
-```css
-/* Foundation-specific styles */
-.comments-section {
-    @include xy-grid-container;
-}
-
-.comment-form {
-    @include xy-grid;
-    
-    .form-field-author,
-    .form-field-email {
-        @include xy-cell(6);
-        
-        @include breakpoint(small only) {
-            @include xy-cell(12);
-        }
-    }
-    
-    .form-field-text {
-        @include xy-cell(12);
-    }
-}
-
-.comment {
-    @include callout;
-    margin-bottom: 1rem;
-    
-    &.highlighted {
-        @include callout($background: $warning-color);
-    }
-}
-```
-
-## Advanced Customization
-
-### Custom Comment Filtering
-
-```javascript
-// Add client-side comment filtering
-class CommentFilter {
-    constructor() {
-        this.filters = new Set();
-        this.initializeControls();
-    }
-    
-    initializeControls() {
-        const filterContainer = document.createElement('div');
-        filterContainer.className = 'comment-filters';
-        filterContainer.innerHTML = `
-            <label>
-                <input type="checkbox" value="show-votes"> 
-                Show highly voted only
-            </label>
-            <label>
-                <input type="checkbox" value="recent"> 
-                Recent comments only
-            </label>
-        `;
-        
-        filterContainer.addEventListener('change', (e) => {
-            if (e.target.checked) {
-                this.filters.add(e.target.value);
-            } else {
-                this.filters.delete(e.target.value);
-            }
-            this.applyFilters();
-        });
-        
-        document.querySelector('.comments-header').appendChild(filterContainer);
-    }
-    
-    applyFilters() {
-        const comments = document.querySelectorAll('.comment');
-        
-        comments.forEach(comment => {
-            let show = true;
-            
-            if (this.filters.has('show-votes')) {
-                const votes = parseInt(comment.querySelector('.vote-count')?.textContent || '0');
-                show = show && votes >= 5;
-            }
-            
-            if (this.filters.has('recent')) {
-                const date = new Date(comment.querySelector('time').dateTime);
-                const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-                show = show && date > dayAgo;
-            }
-            
-            comment.style.display = show ? 'block' : 'none';
-        });
-    }
-}
-
-// Initialize filtering
-new CommentFilter();
-```
-
-### Comment Reactions
-
-```twig
-{# Add reaction buttons to comment template #}
-<div class="comment-reactions">
-    {% set reactions = ['👍', '❤️', '😂', '😮', '😢', '😠'] %}
-    {% for reaction in reactions %}
-        <button class="reaction-button" 
-                data-reaction="{{ reaction }}"
-                data-comment-id="{{ comment.id }}">
-            {{ reaction }} 
-            <span class="reaction-count">{{ comment.reactions[reaction]|default(0) }}</span>
-        </button>
-    {% endfor %}
-</div>
-
-<script>
-document.addEventListener('click', function(e) {
-    if (e.target.matches('.reaction-button')) {
-        const reaction = e.target.dataset.reaction;
-        const commentId = e.target.dataset.commentId;
-        
-        fetch(`/_comments${window.location.pathname}?action=react`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                comment_id: commentId,
-                reaction: reaction,
-                nonce: document.querySelector('[name="nonce"]').value
-            })
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                e.target.querySelector('.reaction-count').textContent = data.count;
-            }
-        });
-    }
-});
-</script>
-```
-
-### Integration with Page Builder
-
-```twig
-{# For page builders like Gantry #}
-{% if config.plugins['comments-pro'].enabled and page.header.comments %}
-    <div class="g-content">
-        <div class="g-container">
-            {{ comments_section() }}
-        </div>
-    </div>
-{% endif %}
-```
-
-This theming guide provides comprehensive coverage of customization options available in the Comments Pro plugin, from simple CSS tweaks to advanced JavaScript integration and custom view modes.
+**No live updates.** Check `realtime.enabled`. If you use the Sync transport, the Sync plugin must be enabled. Without any transport, the page polls every `realtime.check_interval` seconds.
