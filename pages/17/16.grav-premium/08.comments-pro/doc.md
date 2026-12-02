@@ -438,7 +438,7 @@ With the default **Multiavatar** service, avatars are drawn on your own server f
 New comments, votes and typing indicators reach visitors while a page is open.
 
 - **Ably**: set `realtime.transport` to `ably` and give `realtime.ably.api_key` your Ably key. The key stays on the server, and browsers only get short-lived tokens.
-- **Sync plugin**: used when there is no Ably key. It routes events to whichever transport you installed, such as sync-mercure for self-hosted server-sent events.
+- **Sync plugin**: used when there is no Ably key. It routes events to whichever transport you installed, such as Sync Hub (the `sync-hub` plugin, a small native server-sent events hub you run next to the site) or sync-mercure.
 - **Polling**: the fallback when neither is available. The page checks for changes every `realtime.check_interval` seconds.
 
 | Key | Default | Description |
@@ -456,6 +456,8 @@ New comments, votes and typing indicators reach visitors while a page is open.
 | `realtime.ably.namespace` | `comments` | Prefix for Ably channel names. |
 
 Live events carry only a comment's id, parent id and status. They never include email addresses or IP addresses.
+
+Only what changed reaches the page. Posting a comment returns just that comment, which the page places where a full render would put it (a reply among its parent's replies by date, a top-level comment by the current sort order), plus the updated count. Approving, unpublishing or deleting returns the one comment as the viewer now sees it. A live update fetches only the comments the event names, so on a post with 1,000 comments a new reply costs every open reader a few kilobytes instead of the whole thread. The page reloads the full list only as a last resort, such as when the transport reports missed events.
 
 ---
 
@@ -562,6 +564,8 @@ display:
   allow_guest_voting: false
 ```
 
+Comments also follow the page's own access rules. With the Login plugin, a visitor who may not read a page (for example one with `access: site.login: true` in its header, or one that inherits its parent's rules with `parent_acl`) can't read, post or vote on its comments, and can't follow them live.
+
 ### A busy site
 
 ```yaml
@@ -626,7 +630,7 @@ The partials are:
 | `_vote-count.html.twig` | The score element a vote returns. |
 
 > [!WARNING]
-> Start from a copy of the original. `_comment.html.twig` holds the vote, edit and moderator controls, so a replacement that leaves them out removes those features. The scripts also look for certain IDs and classes. Keep `#comments-pro-section`, `#comments-list`, `#comments-count`, `#comment-<id>`, `.comment-container`, `#vote-count-<id>`, `.comment-form`, `.btn-reply`, `.btn-edit`, `.btn-vote` and the moderator panel's `.moderator-actions-panel`.
+> Start from a copy of the original. `_comment.html.twig` holds the vote, edit and moderator controls, so a replacement that leaves them out removes those features. The scripts also look for certain IDs and classes. Keep `#comments-pro-section`, `#comments-list`, `#comments-count`, `#comment-<id>`, `.comment-container`, `#vote-count-<id>`, `.comment-form`, `.btn-reply`, `.btn-edit`, `.btn-vote` and the moderator panel's `.moderator-actions-panel`. New and changed comments are placed by the `datetime` attribute of each comment's `time.comment-date`, so keep that too, or a late reply is added at the end. The README lists the container attributes the live updates use.
 
 ### Variables and functions in templates
 
@@ -708,6 +712,7 @@ The comment endpoint is `/_comments/<page-route>`. It is built for HTMX, so most
 | `GET /_comments/<page-route>` | The comment list as HTML. Query: `limit`, `offset`, `sort`, `status`, `view`, `depth`, `voting`, `per_page`. |
 | `GET ...?count_only=1` | The visible comment count as plain text. |
 | `GET ...?id=<id>&action=replies` | One comment's replies as HTML. |
+| `GET ...?action=fragment&ids=<id>,<id>` | Just these comments (up to 25), with the same visibility rules and query options as the list. Live updates use it. |
 | `GET ...?check_updates=1&since=<ISO date>` | JSON saying whether comments changed. |
 | `POST /_comments/<page-route>` | Add a comment. Fields: `author`, `email`, `text`, `parent_id`, `nonce`, `form_timestamp` and, when consent is required, `consent=1`. |
 | `PUT ...?id=<id>` | Edit a comment's text. |
@@ -715,7 +720,7 @@ The comment endpoint is `/_comments/<page-route>`. It is built for HTMX, so most
 | `PATCH ...?id=<id>` | Change status with `status=published`, `pending`, `unpublished`, `spam` or `deleted`. |
 | `DELETE ...?id=<id>` | Soft delete. |
 
-Only adding a comment checks the nonce. Votes, edits, status changes and deletes are checked against the logged-in user's permissions.
+Every request first checks that the visitor may read the page, and answers `403` if not. Only adding a comment checks the nonce. Votes, edits, status changes and deletes are checked against the logged-in user's permissions.
 
 ---
 
