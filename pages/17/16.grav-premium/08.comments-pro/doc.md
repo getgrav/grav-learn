@@ -731,6 +731,8 @@ Each comments file starts with a `page` block recording where the page was last 
 - **Deleted pages:** the comments file is kept in case the page comes back. `rebuild-index` and `migrate-storage` list such files.
 - **Page mode:** with `storage.mode: page`, comments stay in `comments.yaml` inside each page's folder, as in 3.x. Use it if you want comments versioned with your content, for example with Git Sync. Every comment, vote and status change then changes the page folder, and Grav rebuilds its page index on the next request, which gets slow on big sites.
 - **Switching modes:** a page whose comments are still in the other location is read from there and moves on its next write. The new file is written before the old one is removed, so nothing is lost if a write is interrupted. **Move comments now** in Admin2 and `bin/plugin comments-pro migrate-storage` move everything at once.
+- **Two copies of a page's comments** (for example after a write was interrupted, or while the mode was being switched) are merged on the page's next view or write. Every comment in either copy is kept. When both hold the same comment, the copy changed last wins, and votes from both are combined.
+- **Locks:** every write to a page's comments takes a lock in `user/data/comments-pro/locks/`, in both modes, so simultaneous comments and votes are never lost. The folder can be deleted while the site is offline.
 
 ### Other files
 
@@ -741,6 +743,7 @@ Each comments file starts with a `page` block recording where the page was last 
 | Automatic blocks | `user/data/comments-pro/blocked.json` |
 | Spam strikes toward blocks | `user/data/comments-pro/spam-strikes.json` |
 | Daily post times | `user/data/comments-pro/daily-posts.json` |
+| Write locks | `user/data/comments-pro/locks/` |
 | Rate limit data | `cache/comments-pro-rate-limit.json` |
 
 ---
