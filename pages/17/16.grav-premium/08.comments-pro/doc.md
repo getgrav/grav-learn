@@ -28,6 +28,12 @@ You can also install it from the **Plugins** section in Admin2. Two more things 
 > [!NOTE]
 > Comments are saved in a `comments.yaml` file inside each page's folder, so the web server must be able to write to your page folders. There is no database.
 
+### Upgrading from 3.x
+
+- **Behind Cloudflare or a reverse proxy?** Since 4.0, Comments Pro takes the visitor's address from Grav core, which only trusts `CF-Connecting-IP` or `X-Forwarded-For` when the matching option under `system.http_x_forwarded` is on. Turn it on before you upgrade, or every visitor arriving through the same proxy shares one address, one rate limit and one vote.
+- If your theme overrides Comments Pro templates in `templates/partials/`, compare them with the new versions. Old overrides keep working, but they won't show the new voting, consent and email settings.
+- After importing comments, run `bin/plugin comments-pro rebuild-index` so returning-commenter auto-approval counts them.
+
 ---
 
 ## Adding Comments to Your Site
