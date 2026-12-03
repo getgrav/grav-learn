@@ -134,6 +134,7 @@ pages:
     short: 'jS M Y'
     long: 'F jS \a\t g:ia'
   publish_dates: true
+  cascade_unpublish: false
   process:
     markdown: true
     twig: false
@@ -200,6 +201,7 @@ The **Pages** section of the `system/config/system.yaml` file is where you set a
 | ... **short:** | Short date format. Example: `'jS M Y'` |
 | ... **long:** | Long date format. Example: `'F jS \a\t g:ia'` |
 | **publish_dates:** | Automatically publish/unpublish based on dates. Can be set `true` or `false` |
+| **cascade_unpublish:** | When a page is unpublished, by `published: false` or by its `publish_date` / `unpublish_date`, unpublish every page below it too. The pages below keep their own `published` value and are back as they were once the parent is published again. A page can override this with a `cascade_unpublish: true` or `false` header. Can be set `true` or `false`. Grav 2.2.29+ |
 | **process:** | |
 | ... **markdown:** | Enable or disable the processing of markdown on the front end. Can be set `true` or `false` |
 | ... **twig:** | Enable or disable the processing of twig on the front end. Can be set `true` or `false`. **Grav 2.0:** Twig in page **content** is also gated by a security switch and runs inside a sandbox; this `process.twig` flag alone is no longer enough to render content Twig. See [Twig in Content](/2/content/twig-in-content) |
