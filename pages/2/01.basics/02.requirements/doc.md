@@ -28,6 +28,7 @@ Even though technically you do not need a standalone web server, it is better to
 
 ### Mac
 
+* [reeve](/2/webservers-hosting/local-development-with-reeve) is a free, open-source local stack for macOS and Linux with built-in Grav support: every Grav site in a folder is served at its own trusted `https://<name>.test` address, with per-site PHP versions and Apache, Nginx or Caddy.
 * [MAMP/MAMP Pro](https://www.mamp.info/en/mac/) comes with Apache, MySQL and of course PHP. It is a great way to get more control over which version of PHP you are running, setting up virtual hosts, plus other useful features such as automatically handling dynamic DNS.
 * [DDEV](https://ddev.com/) for docker-based PHP development environments.
 * [AMPPS](https://www.ampps.com/downloads) is a software stack from Softaculous enabling Apache, PHP, Perl, Python,.. This includes everything you need (and more) for GRAV development.
@@ -46,6 +47,7 @@ Even though technically you do not need a standalone web server, it is better to
 
 ### Linux
 
+* [reeve](/2/webservers-hosting/local-development-with-reeve) works on Linux too (Ubuntu first), with the same Grav support as on macOS.
 * Many distributions of Linux already come with Apache and PHP built-in. If they're not, the distribution usually provides a package manager through which you can install them without much hassle. More advanced configurations should be investigated with the help of a good search engine.
 
 ### Apache Requirements
