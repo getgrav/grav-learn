@@ -9,7 +9,7 @@ Grav is intentionally designed with few requirements. You can easily run Grav on
 
 1. Web Server (Apache, Nginx, LiteSpeed, Lightly, IIS, etc.)
 
-2. PHP 8.3.11 or higher
+2. PHP 8.3 or higher (8.3.11 or newer recommended)
 
 3. hmm... that's it really, (but please look at PHP requirements for a smooth experience)!
 
@@ -20,7 +20,7 @@ Grav is built with plain text files for your content. There is no database neede
 
 ## Web Servers
 
-Grav is so simple and versatile that you don't even need a web server to run it. You can run it directly off the built-in PHP webserver, as long as you're running **PHP 8.3.11** or later.
+Grav is so simple and versatile that you don't even need a web server to run it. You can run it directly off the built-in PHP webserver, as long as you're running **PHP 8.3** or later.
 
 Testing with the built-in webservers is a useful way to check a Grav install and perform some brief development, but it is **not** recommended for a live site or even for advanced development tasks. We've outlined how in our [Installation guide](/2/basics/installation#running-grav-with-the-built-in-php-webserver-using-routerphp).
 

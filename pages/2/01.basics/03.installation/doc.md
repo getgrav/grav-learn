@@ -9,7 +9,7 @@ Installation of Grav is a trivial process. In fact, there is no real installatio
 
 ## Check for PHP version
 
-Grav is incredibly easy to set up and get running. Grav 2.0 requires **PHP 8.3.11 or higher**. Check what you have by going to the terminal and typing `php -v`:
+Grav is incredibly easy to set up and get running. Grav 2.0 requires **PHP 8.3 or higher**, and we recommend 8.3.11 or newer. Some Linux distributions ship an earlier 8.3 release with security fixes backported, such as 8.3.6 on Ubuntu 24.04 LTS, and Grav runs fine on those too. Check what you have by going to the terminal and typing `php -v`:
 
 [codesh=bash]
 php -v
@@ -129,7 +129,7 @@ If you use Linode servers, there is an [easy, documented method using Linode Mar
 
 #### Apache/IIS/Nginx
 
-Using Grav with a web server such as Apache, IIS, or Nginx is as simple as extracting Grav into a folder under the [webroot](https://www.wordnik.com/words/webroot). All it requires to function is PHP 8.3.11 or higher, so you should make sure that your server instance meets that requirement. More information about Grav requirements can be found in the [requirements](/2/basics/requirements) chapter of this guide.
+Using Grav with a web server such as Apache, IIS, or Nginx is as simple as extracting Grav into a folder under the [webroot](https://www.wordnik.com/words/webroot). All it requires to function is PHP 8.3 or higher, so you should make sure that your server instance meets that requirement. More information about Grav requirements can be found in the [requirements](/2/basics/requirements) chapter of this guide.
 
 If your web root is, for example, `~/public_html` then you could extract it into this folder and reach it via `http://localhost`. If you extracted it into `~/public_html/grav` you would reach it via `http://localhost/grav`.
 
