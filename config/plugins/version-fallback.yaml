@@ -10,9 +10,27 @@ fallback:
 suppress:
   2:
     - /admin-panel
-    # Legacy VPS guides (Ubuntu 14.04/16.04/18.04 and the generic one) set up PHP
-    # versions Grav 2 cannot run on. The Grav 2 hosting chapter uses the 24.04 guide.
+    # Hosting guides written for Grav 1.x that were not carried over to Grav 2:
+    # the legacy Ubuntu 14.04/16.04/18.04 and generic VPS guides (PHP versions
+    # Grav 2 cannot run on) and the 2014-2019 provider walkthroughs, whose steps
+    # and screenshots would need redoing from scratch. A provider that wants a
+    # Grav 2 guide can submit a new one.
     - /webservers-hosting/vps/ubuntu-14.04
     - /webservers-hosting/vps/ubuntu-16.04
     - /webservers-hosting/vps/ubuntu-18.04
     - /webservers-hosting/vps/generic
+    - /webservers-hosting/vps/digitalocean
+    - /webservers-hosting/vps/linode
+    - /webservers-hosting/vps/rosehosting
+    - /webservers-hosting/vps/vultr
+    - /webservers-hosting/shared/rochen
+    - /webservers-hosting/shared/wirenine
+    - /webservers-hosting/shared/crucial
+    - /webservers-hosting/shared/siteground
+    - /webservers-hosting/shared/arvixe
+    - /webservers-hosting/shared/dreamhost
+    - /webservers-hosting/paas/fortrabbit
+    - /webservers-hosting/paas/heroku
+    - /webservers-hosting/paas/cloudways
+    - /webservers-hosting/paas/azure
+    - /webservers-hosting/paas/dokku
