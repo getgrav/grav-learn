@@ -10,4 +10,9 @@ fallback:
 suppress:
   2:
     - /admin-panel
-    - /webservers-hosting
+    # Legacy VPS guides (Ubuntu 14.04/16.04/18.04 and the generic one) set up PHP
+    # versions Grav 2 cannot run on. The Grav 2 hosting chapter uses the 24.04 guide.
+    - /webservers-hosting/vps/ubuntu-14.04
+    - /webservers-hosting/vps/ubuntu-16.04
+    - /webservers-hosting/vps/ubuntu-18.04
+    - /webservers-hosting/vps/generic
