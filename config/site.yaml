@@ -15,6 +15,8 @@ redirects:
   # point release. Keep this first so the version collapses before the rules below.
   '/20/(.*)': '/2/$1[301]'
   '/15/(.*)': '/17/$1'
+  # The Grav 2 docs fold the per-provider VPS walkthroughs into one Ubuntu guide.
+  '/2/webservers-hosting/vps/(digitalocean|linode|vultr|rosehosting|generic|ubuntu-1[468]\.04)(?=/|\?|$)': '/2/webservers-hosting/vps/ubuntu-24.04[301]'
   '/(\d+)/premium(/.*)?$': '/$1/grav-premium$2'
   '/premium(/.*)?$': '/grav-premium$1'
   '/16/(.*)': '/17/$1'
