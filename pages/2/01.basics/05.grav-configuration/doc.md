@@ -850,6 +850,17 @@ The `<environment>` suffix comes from the `GRAV_ENVIRONMENT` variable. When it i
 > [!NOTE]
 > **TIP:** Variables that are already set in the real server environment always take precedence over anything in a `.env` file, so a `.env` never clobbers credentials provided by your hosting platform.
 
+#### Keeping `.env` outside the web root
+
+By default Grav reads the `.env` files from the site root. To keep secrets out of the site folder (and out of site backups) altogether, set `GRAV_ENV_PATH` in the real server environment and point it at the folder that holds your `.env` files, or at a specific base file:
+
+```
+GRAV_ENV_PATH=/home/me/grav-secrets          # Reads /home/me/grav-secrets/.env, .env.local, ...
+GRAV_ENV_PATH=/home/me/grav-secrets/site.env # Reads site.env, site.env.local, ...
+```
+
+The layered files above are looked up in the same place. `GRAV_ENV_PATH` decides where the files are, so it has to be set on the server (see [Setting variables on the server](#setting-variables-on-the-server)), not inside a `.env` file.
+
 #### Overriding configuration
 
 Setting the `GRAV_CONFIG` variable to a truthy value lets you override any configuration option through environment variables. Use the `GRAV_CONFIG__` prefix, where a double underscore (`__`) represents a nested level that would be a dot (`.`) in YAML:
