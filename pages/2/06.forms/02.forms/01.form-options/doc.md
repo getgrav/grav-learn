@@ -91,6 +91,17 @@ form:
     inline_errors: true
 [/codesh]
 
+### Message Position
+
+After a form is submitted, its status message (a success message or a validation error) is shown at the top of the form by default. On long forms, especially on phones, that can be out of view, so you can move it just above the buttons or below the form. The message is also announced by screen readers and brought into view after a submit, wherever it sits. Requires Form 9.2.14 or newer.
+
+[codesh=yaml line-numbers="true"]
+form:
+    message_position: before_buttons   # top (default) | before_buttons | bottom
+[/codesh]
+
+To change it for every form on the site, set `message_position` in the Form plugin's configuration (`user/config/plugins/form.yaml`) or under **Plugins > Form** in the admin.
+
 ### Client-side Validation
 
 Turning client-side validation off will enable you to see in-line errors and detailed server-side validation that go beyond the HTML5 client-side validation. You can disable client-side validation through form.yaml or in the form definition.
