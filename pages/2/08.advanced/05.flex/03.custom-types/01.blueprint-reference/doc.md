@@ -397,6 +397,8 @@ The per-field options are:
 | data_class | `string` | `left` | CSS classes for the data cells. **Classic only, ignored in Admin Next.** |
 [/div]
 
+A column for a media field (`file`, `avatar`, `pagemedia`, `filepicker` or `pagemediaselect`) shows a thumbnail of the field's first image in Admin Next, with a `+N` count when the field holds more than one file. See [Image columns](/2/advanced/flex/administration#image-columns) for details. This needs Admin2 2.2.28 and Flex Objects 1.4.21 or later.
+
 ### List: options
 
 `list.options` controls paging and the default sort order for the list:

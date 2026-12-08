@@ -107,6 +107,34 @@ The list view gives you:
 
 Use the **Add** control to create a new object, which opens the editor with an empty form.
 
+### Image columns
+
+A column for an image field shows a thumbnail instead of the stored file data. This works for any field of type `file`, `avatar`, `pagemedia`, `filepicker` or `pagemediaselect`, with no extra setting: add the field to `list.fields` like any other column.
+
+![A Photos list view: each row shows a small thumbnail in the Photo column, a title, a photographer, and a Gallery column with its first image followed by a +1 or +2 count, while a row with a PDF attachment shows the file name and a row without a photo leaves the cell empty](photos-list.png)
+
+[codesh=yaml]
+config:
+  admin:
+    list:
+      fields:
+        photo:
+          width: 8
+        title:
+          link: edit
+        gallery:
+        attachment:
+[/codesh]
+
+Each cell shows the field's first image. When the field holds more than one file, a `+N` count follows the thumbnail, so a gallery of three shows one image and `+2`. A field with no images in it, such as a PDF attachment, shows the name of its first file, and an empty field leaves the cell blank.
+
+Thumbnails are small copies made by the API plugin, so a list of large photos stays quick to load. The column works the same whichever `destination` the field uses: the object's own folder (`self@`) or a shared one such as `user://data/photo-docs`.
+
+> [!NOTE]
+> SVG files kept under `user/data` show their file name rather than a thumbnail. The web server doesn't serve SVGs from `user/data`, because an SVG can carry scripts.
+
+Image columns need Admin2 2.2.28 and Flex Objects 1.4.21 or later.
+
 ### Nested detail rows
 
 If a directory defines `config.admin.list.detail`, each row can expand to reveal related objects from another directory inline, a lightweight master detail view. This is handy when one object owns a set of children (say a company and its contacts) and you want to see them without leaving the list.
