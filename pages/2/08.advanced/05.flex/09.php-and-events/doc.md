@@ -442,9 +442,25 @@ bin/plugin flex-objects new books --title="Books" --storage=folder --enable
 # Check every directory (or one) for blueprint, storage, permission and relation problems
 bin/plugin flex-objects doctor
 bin/plugin flex-objects doctor books
+
+# Database storage: status, schema steps and reindexing
+bin/plugin flex-objects db status
+bin/plugin flex-objects db migrate
+bin/plugin flex-objects db reindex books
+
+# Move a directory between files and a database
+bin/plugin flex-objects migrate-storage books --to=database --dry-run
+bin/plugin flex-objects migrate-storage books --to=database --switch
+
+# List, restore and purge the trash of a directory
+bin/plugin flex-objects trash list books
+bin/plugin flex-objects trash restore books <id>
+bin/plugin flex-objects trash purge books --all
 [/codesh]
 
 `new <type>` never overwrites an existing file. `--storage` is `json` (the default, one JSON file), `yaml` (one YAML file) or `folder` (a folder per object, which can hold media), and `--enable` adds the blueprint to the plugin's directory list. The [Quick Start](/2/advanced/flex/quickstart) walks through it. `doctor` is covered in [Troubleshooting](/2/advanced/flex/troubleshooting).
+
+`db` and `migrate-storage` are explained on [Database Storage](/2/advanced/flex/database-storage), and `trash` on [Trash](/2/advanced/flex/trash). The trash is built on the same `onFlexDeletePlan` event described above: it reads the finished plan to record what a delete removed and cleared.
 
 ### Converting stored data
 

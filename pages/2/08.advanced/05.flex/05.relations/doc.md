@@ -165,6 +165,8 @@ Each relation field says what happens to its objects when the object they point 
 
 Grav works out the whole delete before it writes anything: what is blocked, what gets cleared, and what else gets deleted, across as many directories as the cascade reaches. If any part is blocked, nothing is deleted. A delete that would change more than 500 objects is refused, and so is one that would change objects the person deleting can't change.
 
+On a directory with a [trash](/2/advanced/flex/trash), the whole delete goes to the trash as one batch, with the cleared links recorded, so a restore brings back the deleted objects and puts the links back.
+
 Admin2 shows the outcome before you confirm. A blocked delete explains what still points at the object:
 
 ![An Admin2 dialog titled Can't delete Ursula K. Le Guin, explaining that other items point to it and listing Books: 3 items](author-delete-blocked.png)

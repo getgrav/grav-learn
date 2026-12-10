@@ -45,10 +45,15 @@ The doctor checks:
 
 - **Blueprint files.** A blueprint listed in the plugin's directories that is missing, can't be read, has a YAML error, or is empty or not a YAML map. A directory whose blueprint fails to load, with the error.
 - **Storage.** A storage class that doesn't exist or isn't a Flex storage class, storage that can't be opened, and a storage folder the web server can't write to.
+- **Database storage.** For directories on [database storage](/2/advanced/flex/database-storage#the-doctor): a database storage type that isn't registered, wrong `database` settings, a missing PDO driver, a connection that fails, pending schema steps that `auto_migrate` won't apply, query values still being rebuilt, a `data.ordering` field that isn't an index field, and an info note for a directory with its own object class or more than 5,000 objects still on files.
+- **Trash.** `trash` set on accounts, groups or pages (an error), and an info note with the number of entries and the age of the oldest.
+- **Moves.** A warning while writes are frozen by a [storage move](/2/advanced/flex/database-storage#moving-data) that hasn't finished, and an info note about the old data left behind after one that has.
+- **Reserved names.** A directory type named like a word the API and Admin2 use in their own routes (`blueprints`, `builder`, `config`, `drafts`, `new`, `trash`), whose endpoints and screens can't all be reached. Rename the blueprint file, for example to `my-trash`.
 - **Names.** A list column (`admin.list.fields`) or search field (`data.search.fields`) that isn't a field of the blueprint, for directories using the generic object class. The old `admin.views.list` spelling.
 - **Permissions.** Permission prefixes that no user group is granted (the info note above).
 - **Relation fields.** A relation inside a `list` or `array` field, a relation to `pages`, and a relation whose `to:` names a directory that is not enabled.
 - **Reverse names.** Two or more relation fields of one directory pointing at the same target without their own `inverse:`, two relations claiming the same reverse name, and a reverse name that is also a relation field of the target.
+- **Sorting by a relation.** A default order or an `admin.list.detail` sort that names a relation holding several keys, so the list keeps its storage order.
 - **Deletes.** `on_delete: cascade` on a relation of user accounts (it would delete accounts), `nullify` on a required single relation (it would leave objects that don't validate), a cascade that loops back to the directory through others, and two directories that `restrict` each other's deletes.
 - **Index fields.** An index field named like a key every index entry already has (`key`, `storage_key`, `storage_timestamp`, `flex_key`), `index: true` on a field type that can't be indexed well (lists, files, editors, text areas, passwords), and storage that can't keep index fields or sets `indexed: false`.
 - **Missing objects.** Keys stored in relation fields whose objects no longer exist (the first five are listed).

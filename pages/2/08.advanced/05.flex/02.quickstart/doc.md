@@ -31,7 +31,7 @@ Let the plugin write a starter blueprint:
 bin/plugin flex-objects new recipes
 [/codesh]
 
-This creates `user/blueprints/flex-objects/recipes.yaml` with a published toggle, a name and a description. Open it and add a course and a cooking time, so it reads:
+This creates `user/blueprints/flex-objects/recipes.yaml` with a published toggle, a name and a description. Open it, give it the `utensils` icon, turn on `export`, and add a course and a cooking time, so it reads:
 
 [codesh=yaml]
 title: Recipes
@@ -40,6 +40,7 @@ type: flex-objects
 icon: utensils
 label: '{{ object.name }}'
 export: true
+trash: true
 form:
   validation: loose
   fields:
@@ -85,6 +86,7 @@ That is the whole directory. There is no storage, menu or permissions block, bec
 - `search: true` makes the list's search box look in that field.
 - `icon` and `title` become the sidebar entry, and `label` is the heading of the edit screen.
 - `export: true` adds CSV, JSON and YAML downloads.
+- `trash: true` (already in the starter file) keeps a deleted recipe for 30 days so it can be restored. See [Trash](/2/advanced/flex/trash).
 - A `flex.recipes` permission group appears in the group and user editors, so you can give editors access.
 
 [Creating a Custom Type](/2/advanced/flex/custom-types) lists every hint and what Grav does when you leave it out.

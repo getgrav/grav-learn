@@ -117,13 +117,29 @@ bin/plugin flex-objects doctor
 
 The doctor checks every enabled directory (or one, if you name it) for broken YAML, missing files or classes, unwritable storage, list or search fields that don't exist, relations pointing at directories that aren't enabled, reverse names that clash, delete loops and keys of objects that no longer exist. Super admins see the same findings in Admin2. See [Troubleshooting](/2/advanced/flex/troubleshooting).
 
-## Coming in this release
+## Database storage
 
-Three more pieces are being finished for Flex Objects 2 and will be documented here when they land:
+Large directories can live in SQLite, MySQL, MariaDB or PostgreSQL instead of one JSON file or one folder per object. One line in a blueprint turns it on:
 
-- [Database storage](/2/advanced/flex/database-storage), with a command to move a directory between files and a database.
-- [Trash](/2/advanced/flex/trash) for deleted objects.
-- The [Collection Builder](/2/advanced/flex/collection-builder) in Admin2, for creating and editing directories without writing YAML.
+[codesh=yaml]
+storage: database
+[/codesh]
+
+Lists, filters, sorting, search and relation lookups are then answered by the database, so they don't load every object. A command moves an existing directory over and checks the copy before it switches:
+
+[codesh=bash]
+bin/plugin flex-objects migrate-storage books --to=database --switch
+[/codesh]
+
+Nothing is deleted from the old storage, and the same command moves a directory back. See [Database Storage](/2/advanced/flex/database-storage).
+
+## Trash
+
+With `trash: true` in a blueprint, a deleted object is kept for 30 days instead of being removed. It is saved together with its media and with everything the delete changed: the objects a `cascade` removed and the links a `nullify` cleared. Restoring puts all of that back. Admin2 has a Trash page for each directory, the REST API and the `trash` command can list, restore and purge, and a delete in Admin2 offers an Undo. See [Trash](/2/advanced/flex/trash).
+
+## Collection Builder
+
+Super admins can create a directory and edit its fields in Admin2, without writing YAML. The builder shows a review of the exact change before it writes the blueprint, keeps the last 20 versions of the file, and refuses blueprints it can't edit safely rather than rewriting them. See [Collection Builder](/2/advanced/flex/collection-builder).
 
 ## Upgrading
 

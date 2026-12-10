@@ -79,7 +79,7 @@ Flex ships with three strategies, chosen with `config.data.storage`:
 [/div]
 
 > [!NOTE]
-> Flex Objects 2 also adds a database storage. It is still being finished; see [Database Storage](/2/advanced/flex/database-storage).
+> Flex Objects 2 also adds a database storage, for large directories that live in SQLite, MySQL, MariaDB or PostgreSQL. See [Database Storage](/2/advanced/flex/database-storage).
 
 A short-form blueprint that names no storage gets `SimpleStorage` with one JSON file, `user-data://flex-objects/<type>.json`.
 

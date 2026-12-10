@@ -16,7 +16,7 @@ Flex has two halves that work together:
 * The **Flex Objects** plugin, which turns that framework into a product you can use without writing PHP. The plugin provides custom directory registration, the **Admin2** UI for managing objects, a REST API, the `[flex-objects]` shortcode, and frontend page routing and templates.
 
 > [!TIP]
-> **New in Flex Objects 2:** short blueprints where a title and a list of fields are enough, relations between directories, filters, bulk actions and export in Admin2, and the `doctor` command. See [What's New in Flex Objects 2](/2/advanced/flex/whats-new), then try one of the [worked examples](/2/advanced/flex/examples).
+> **New in Flex Objects 2:** short blueprints where a title and a list of fields are enough, relations between directories, filters, bulk actions and export in Admin2, database storage for large directories, a trash for deleted objects, a collection builder in Admin2, and the `doctor` command. See [What's New in Flex Objects 2](/2/advanced/flex/whats-new), then try one of the [worked examples](/2/advanced/flex/examples).
 
 > [!NOTE]
 > **Flex Directories** in this documentation has nothing to do with the old **Flex Directories** plugin. That plugin was superseded by the Flex framework together with the Flex Objects plugin.
@@ -84,7 +84,7 @@ A **Flex Index** makes queries against a directory fast. It holds lightweight me
 
 #### Flex Storage
 
-**Flex Storage** is the layer that persists objects. It can be a single shared file, one file per object in a folder, or one folder per object. Flex also supports custom storage back-ends, such as a database. The strategy you choose affects whether a type can carry per-object media (see [How Flex Works](/2/advanced/flex/concepts)).
+**Flex Storage** is the layer that persists objects. It can be a single shared file, one file per object in a folder, or one folder per object. Flex also supports custom storage back-ends, and the Flex Objects plugin adds a [database storage](/2/advanced/flex/database-storage). The strategy you choose affects whether a type can carry per-object media (see [How Flex Works](/2/advanced/flex/concepts)).
 
 #### Flex Form
 
@@ -115,6 +115,9 @@ None of these should stop you from building most data-driven features with Flex.
 * [How Flex Works](/2/advanced/flex/concepts) - the framework model: objects, collections, indexes, and storage strategies.
 * [Creating a Custom Type](/2/advanced/flex/custom-types) - the short form, field hints, and the full blueprint reference.
 * [Relations](/2/advanced/flex/relations) - link directories to each other.
+* [Database Storage](/2/advanced/flex/database-storage) - keep a large directory in SQLite, MySQL, MariaDB or PostgreSQL, and move it between files and a database.
+* [Trash](/2/advanced/flex/trash) - keep deleted objects for a while, and restore them with the objects that went with them.
+* [Collection Builder](/2/advanced/flex/collection-builder) - create a directory and edit its fields in Admin2, without writing YAML.
 * [Displaying Flex Content](/2/advanced/flex/frontend) - the `[flex-objects]` shortcode, the flex-objects page type, and Twig rendering.
 * [Managing Flex in Admin2](/2/advanced/flex/administration) - the Collections page, lists, filters, bulk actions, export and the editor.
 * [Worked Examples](/2/advanced/flex/examples) - downloadable team, library and events examples.
@@ -123,5 +126,3 @@ None of these should stop you from building most data-driven features with Flex.
 * [Troubleshooting & FAQ](/2/advanced/flex/troubleshooting) - the doctor, common errors, and permission gotchas.
 * [Upgrading to Flex Objects 2](/2/advanced/flex/upgrading) - what changed, and moving a blueprint to the short form.
 * [REST API](/2/api/endpoints/flex-objects) - the Flex Objects HTTP endpoints, auth, and response envelope.
-
-Coming in this release: [Database Storage](/2/advanced/flex/database-storage), [Trash](/2/advanced/flex/trash) and the [Collection Builder](/2/advanced/flex/collection-builder).

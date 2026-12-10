@@ -26,7 +26,7 @@ Below the cards, **Available** lists the blueprints that are installed but not s
 Collections is shown to anyone who may list at least one directory or save the plugin's settings. Only people allowed to save the plugin settings see **Available**.
 
 > [!NOTE]
-> The **New collection** and **Edit fields** buttons belong to the Collection Builder, which is still being finished. See [Collection Builder](/2/advanced/flex/collection-builder).
+> **New collection** and **Edit fields** open the Collection Builder, for super admins who may change the plugin settings. See [Collection Builder](/2/advanced/flex/collection-builder).
 
 You can still enable directories the older way too: **Plugins** > **Flex Objects** has a **Directories** field listing every directory Grav has detected.
 
@@ -96,7 +96,7 @@ Clicking a directory opens its list: a paginated table of its objects. The colum
 Tick rows (or the heading checkbox for the whole page) and a bar appears with:
 
 - **Set**: give every selected object the same value for a yes/no or single-choice field, such as publishing them all or moving them to another department.
-- **Delete**: delete them all, with the same relation checks as a single delete.
+- **Delete**: delete them all, with the same relation checks as a single delete. On a directory with a [trash](/2/advanced/flex/trash), they all go to it.
 
 Bulk actions go through the API's batch endpoint, which handles up to 500 objects at a time and reports any it couldn't change.
 
@@ -163,7 +163,7 @@ Selecting a row (or clicking **Add**) opens the **object editor**. The form is b
 - **Fields**: every standard Grav [form field](/2/forms/blueprints/fields-available) is available.
 - **Media uploads**: directories that store each object in its own folder (**FolderStorage**) support per object media, so file and image fields upload straight into the object's folder. Files added while creating a new object wait in a private draft and move into the object's folder when it is first saved. Directories kept in one file (**SimpleStorage**) have no per object media.
 
-**Save** writes the object; **Delete** removes it after a confirmation.
+**Save** writes the object; **Delete** removes it after a confirmation. If the directory has a [trash](/2/advanced/flex/trash), the object goes there instead, the confirmation says so, and an **Undo** button appears for a few seconds. The list's **Trash** button opens the page for restoring it later.
 
 > [!NOTE]
 > Every edit here goes through the REST API. If you want to script the same create, update, and delete operations, the endpoints are documented at **[Flex Objects API](/2/api/endpoints/flex-objects)**.
@@ -195,5 +195,7 @@ If a rendered template produces dynamic content that should never be render cach
 
 - **[Creating a Custom Type](/2/advanced/flex/custom-types)**: write a blueprint, short form first.
 - **[Relations](/2/advanced/flex/relations)**: pickers, panels and delete rules.
+- **[Trash](/2/advanced/flex/trash)**: restore deleted objects.
+- **[Collection Builder](/2/advanced/flex/collection-builder)**: create and edit collections without YAML.
 - **[Flex Permissions](/2/advanced/flex/custom-types/blueprint-reference#permissions)**: grant editors access to a directory.
 - **[Flex Objects API](/2/api/endpoints/flex-objects)**: manage objects over REST.
