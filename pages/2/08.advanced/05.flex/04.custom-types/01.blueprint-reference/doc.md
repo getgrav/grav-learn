@@ -8,9 +8,12 @@ taxonomy:
 
 # Blueprint Reference
 
-A **Flex Type** is defined by a single blueprint YAML file. The file describes the type at the top (`title`, `description`, `type`) and then splits into three sections: `form` (the fields the administrator edits), `config` (how data is stored, how the [Admin Next](/2/admin) UI and REST API behave, and how the frontend renders), and `blueprints` (directory-wide configuration options).
+A **Flex Type** is defined by a single blueprint YAML file. The file describes the type at the top (`title`, `description`, `type`) and then splits into three sections: `form` (the fields the administrator edits), `config` (how data is stored, how the [Admin2](/2/admin-panel) UI and REST API behave, and how the frontend renders), and `blueprints` (directory-wide configuration options).
 
-Blueprints live at `user/blueprints/flex-objects/<type>.yaml`, or they can be shipped by a plugin or theme. To activate one, enable it in **Admin Next** under **Plugins > Flex Objects** (the `directories` field), which appends the blueprint path to the plugin config. See [Custom Types](/2/advanced/flex/custom-types) for the full activation walk-through.
+Blueprints live at `user/blueprints/flex-objects/<type>.yaml`, or they can be shipped by a plugin or theme. To activate one, open **Collections** in **Admin2** and click **Enable** on it under **Available**, which appends the blueprint path to the `directories` list of the plugin config. See [Custom Types](/2/advanced/flex/custom-types) for the full activation walk-through.
+
+> [!NOTE]
+> This page documents the **full form**: every setting written out under `config`. Since Flex Objects 2 most directories don't need it. A title, the fields and a few hints on them (`list`, `search`, `filter`, `index`) are enough, and Grav fills in the storage, list columns, search fields, menu, edit heading and permissions. See [Creating a Custom Type](/2/advanced/flex/custom-types) for the short form. Every key on this page can be added to a short-form blueprint, and whatever you write is used exactly as written.
 
 The minimal skeleton of a blueprint (here `contacts.yaml`) looks like this:
 
@@ -97,7 +100,7 @@ The `validation` mode (`loose` or `strict`) controls how strictly submitted data
 > [!WARNING]
 > Be careful when you change a blueprint for a Flex Type that already has saved objects. Make sure the objects you have already stored stay compatible with the new version of the blueprint, meaning you should be able to both save and display the older objects.
 
-There are two more things to do before the directory works: configure the storage layer and define which fields appear in the Admin Next list view. Both live inside the `config` section.
+There are two more things to do before the directory works: configure the storage layer and define which fields appear in the Admin2 list view. Both live inside the `config` section.
 
 ## Config
 
@@ -110,7 +113,7 @@ config:
   # Data settings (storage, classes, ordering, search)
   data: {}
 
-  # Admin Next settings (list, edit, menu, permissions, export)
+  # Admin2 settings (list, edit, menu, permissions, export)
   admin: {}
 
   # Frontend settings (template lookup paths)
@@ -127,7 +130,7 @@ config:
   data:
     storage: user-data://flex-objects/contacts.json
 
-  # Admin Next settings
+  # Admin2 settings
   admin:
     list:
       fields:
@@ -139,7 +142,7 @@ config:
         website:
 [/codesh]
 
-Two things are effectively mandatory: `config.data.storage` (where and how objects are stored) and `config.admin.list.fields` (the columns shown in the Admin Next list). Everything else is optional.
+Before Flex Objects 2, `config.data.storage` and `config.admin.list.fields` were mandatory. Now both are optional: a blueprint without them gets one JSON file at `user-data://flex-objects/<type>.json`, and list columns from the fields' `list` hints (or the first few fields when there are none).
 
 ## Config: Data
 The `data` section is highly customizable. You can supply your own `object`, `collection`, and `index` PHP classes to add behavior, configure the `storage` layer to fit your needs, and set the default `ordering` and `search` behavior.
@@ -335,7 +338,7 @@ Search returns 0 when a field does not match, and a weight between 0 and 1 when 
 > Search does not currently support different weights or strategies per field; the weights apply to every field in the `fields` list.
 
 ## Config: Admin
-The `admin` section drives the **Admin Next** UI (the SvelteKit single page application) and the REST API that backs it. The classic Vue admin was removed in flex-objects v1.4.2, so the keys documented here are consumed by the API plugin (chiefly `GET /flex-objects/{type}`) and rendered by Admin Next, not by any server-rendered Twig view.
+The `admin` section drives the **Admin2** UI (the SvelteKit single page application) and the REST API that backs it. The classic Vue admin was removed in flex-objects v1.4.2, so the keys documented here are consumed by the API plugin (chiefly `GET /flex-objects/{type}`) and rendered by Admin2, not by any server-rendered Twig view.
 
 The main keys are `list`, `edit`, `menu`, `permissions`, `export`, and `template`.
 
@@ -358,9 +361,9 @@ config:
 
 ### List: fields
 
-`list.fields` defines the columns shown in the Admin Next list. Each entry has a key (the field name) and an optional map of options. When a value is omitted, the raw field value is shown as-is.
+`list.fields` defines the columns shown in the Admin2 list. Each entry has a key (the field name) and an optional map of options. When a value is omitted, the raw field value is shown as-is.
 
-In the old classic admin these options existed to work around VueTable's limitations. That rationale is gone. Admin Next reads this same config through `GET /flex-objects/{type}`, which returns the column definitions alongside the paginated rows, and renders its own table.
+In the old classic admin these options existed to work around VueTable's limitations. That rationale is gone. Admin2 reads this same config through `GET /flex-objects/{type}`, which returns the column definitions alongside the paginated rows, and renders its own table.
 
 [codesh=yaml]
 config:
@@ -391,13 +394,13 @@ The per-field options are:
 | alias | `string` | `header.published` | Name of the form field to read the value from. Useful for nested values, for example `header.published`. |
 | field | `array` | | Inline form-field override, written just like a form field but without a key. Controls how the cell renders (and edits). |
 | link | `string` | `edit` | Turns the cell into a link to the edit view. |
-| search | `boolean` | `true` | Include this field in the Admin Next list search box. |
+| search | `boolean` | `true` | Include this field in the Admin2 list search box. |
 | sort | `array` | `field: first_name` | Map to a different backend field name when sorting, in case the query uses a different name than the display field. |
-| title_class | `string` | `center` | CSS classes for the column header. **Classic only, ignored in Admin Next.** |
-| data_class | `string` | `left` | CSS classes for the data cells. **Classic only, ignored in Admin Next.** |
+| title_class | `string` | `center` | CSS classes for the column header. **Classic only, ignored in Admin2.** |
+| data_class | `string` | `left` | CSS classes for the data cells. **Classic only, ignored in Admin2.** |
 [/div]
 
-A column for a media field (`file`, `avatar`, `pagemedia`, `filepicker` or `pagemediaselect`) shows a thumbnail of the field's first image in Admin Next, with a `+N` count when the field holds more than one file. See [Image columns](/2/advanced/flex/administration#image-columns) for details. This needs Admin2 2.2.28 and Flex Objects 1.4.21 or later.
+A column for a media field (`file`, `avatar`, `pagemedia`, `filepicker` or `pagemediaselect`) shows a thumbnail of the field's first image in Admin2, with a `+N` count when the field holds more than one file. See [Image columns](/2/advanced/flex/administration#image-columns) for details. This needs Admin2 2.2.28 and Flex Objects 1.4.21 or later.
 
 ### List: options
 
@@ -416,7 +419,7 @@ config:
 
 ### List: detail (nested related rows)
 
-`list.detail` lets a list row expand to show related objects from another Flex directory, for example the orders that belong to a customer. Admin Next resolves the relation, checks the related directory's `list` permission for the current user, and renders the child rows inline.
+`list.detail` lets a list row expand to show related objects from another Flex directory, for example the orders that belong to a customer. Admin2 resolves the relation, checks the related directory's `list` permission for the current user, and renders the child rows inline.
 
 [codesh=yaml]
 config:
@@ -447,6 +450,8 @@ If `relation.type`, `local_key`, or `foreign_key` is missing, or the related dir
 
 ### Edit: title template
 
+In a short-form blueprint, the top-level `label` key sets this template: `label: '{{ object.name }}'`. The same template names the object wherever another directory points at it.
+
 The `edit` view accepts an `icon` and a `title`. The title can be a Twig template evaluated against the current `object`, so the edit tab shows a meaningful label:
 
 [codesh=yaml]
@@ -461,11 +466,11 @@ config:
 A list `title` and a menu `title` can use the same `template:` form (for example `{{ 'PLUGIN_CONTACTS.CONTACTS_TITLE'|tu }}`) when you want a translated or computed label instead of a static string.
 
 > [!NOTE]
-> Admin Next renders the edit title from a small subset of Twig, not the full engine. It supports `{{ object.<field> ?? 'fallback' }}` placeholders (any number of them, concatenated with literal text) and an optional filter chain such as `|tu` or `|t`. The fallback is translated the way `|tu` behaves: a language key like `'PLUGIN_NEWS.CREATE_NEWS'` is translated or humanized, while a plain string is used as-is. Anything more complex than this — conditionals, nested properties, other variables — is not evaluated and would render literally.
+> Admin2 renders the edit title from a small subset of Twig, not the full engine. It supports `{{ object.<field> ?? 'fallback' }}` placeholders (any number of them, concatenated with literal text) and an optional filter chain such as `|tu` or `|t`. The fallback is translated the way `|tu` behaves: a language key like `'PLUGIN_NEWS.CREATE_NEWS'` is translated or humanized, while a plain string is used as-is. Anything more complex than this (conditionals, nested properties, other variables) is not evaluated and would render literally.
 
 ### Menu
 
-By default an enabled directory is auto-registered in the Admin Next sidebar using its own `title` and `icon`. Add a `menu.list` block to customize the entry, or to reposition it:
+By default an enabled directory is auto-registered in the Admin2 sidebar using its own `title` and the top-level `icon`, at the route `/<type>`, visible to accounts holding `<prefix>.list` for the directory's first permission prefix (or `admin.super`). Add a `menu.list` block to customize the entry, or to reposition it. A partial block keeps what it spells out and gets the rest filled in:
 
 [codesh=yaml]
 config:
@@ -485,11 +490,11 @@ config:
 [/codesh]
 
 > [!NOTE]
-> Set `hidden_in_admin_next: true` when a plugin registers its own Admin Next sidebar item for the directory and you don't want the generic Flex Objects entry to appear as well. Directories are also skipped from the auto sidebar when the user fails the directory's `list` permission check.
+> Set `hidden_in_admin_next: true` when a plugin registers its own Admin2 sidebar item for the directory and you don't want the generic Flex Objects entry to appear as well. Directories are also skipped from the auto sidebar when the user fails the directory's `list` permission check.
 
 ### Export
 
-Every object in a directory can be exported into a single file. Configure the method, formatter, and filename:
+Every object in a directory can be exported into a single file. In a short-form blueprint, `export: true` at the top level turns this on with the settings below. Admin2 and the REST API then offer CSV, JSON and YAML downloads of the current list view. Configure the method, formatter, and filename:
 
 [codesh=yaml]
 config:
@@ -504,25 +509,46 @@ config:
 
 This backs the `GET /flex-objects/{type}/export` endpoint (see the [REST API reference](/2/api/endpoints/flex-objects)).
 
-### Classic-only, ignored in Admin Next
+### Classic-only, ignored in Admin2
 
-Some keys from the Grav 1.7 blueprint format targeted the old server-rendered Vue admin. They are still parsed without error for backwards compatibility, but Admin Next does not read them. Do not rely on them:
+Some keys from the Grav 1.7 blueprint format targeted the old server-rendered Vue admin. They are still parsed without error for backwards compatibility, but Admin2 does not read them. Do not rely on them:
 
 [div class="table-keycol"]
-| Key | What it did in classic | Status in Admin Next |
+| Key | What it did in classic | Status in Admin2 |
 |-----|------------------------|----------------------|
-| `admin.router` (`path`, `actions`, `redirects`) | Custom admin URLs and redirects for the directory. | Ignored. Admin Next routes are fixed at `/flex-objects/{type}`. |
+| `admin.router` (`path`, `actions`, `redirects`) | Custom admin URLs and redirects for the directory. | Ignored. Admin2 routes are fixed at `/flex-objects/{type}`. |
 | `admin.views.preview` | Rendered a frontend page as an in-admin preview. | Ignored. Use the frontend page type or the `[flex-objects]` shortcode instead. |
-| `list.fields.*.title_class` / `data_class` | VueTable CSS styling hints for header and data cells. | Ignored. Admin Next renders its own table styling. |
+| `list.fields.*.title_class` / `data_class` | VueTable CSS styling hints for header and data cells. | Ignored. Admin2 renders its own table styling. |
 [/div]
 
 ## Permissions
 > [!IMPORTANT]
 > Permissions are the single most common cause of "my directory returns 403" support tickets. Read this whole section before shipping a directory.
 
-A directory declares its permissions under `config.admin.permissions`, keyed by a **prefix**. Each prefix expands into per-action grants (`<prefix>.list`, `<prefix>.create`, `<prefix>.read`, `<prefix>.update`, `<prefix>.delete`) that appear in the user and group editors and are checked by Admin Next and the REST API.
+### The generated `flex.<type>` group
 
-Declare **both** an `admin.<type>` prefix (the legacy Grav 1.7 prefix, for migrated accounts and the classic admin) **and** an `api.<type>` prefix (the Grav 2.0 prefix that Admin Next and the REST API actually grant against). The API layer checks every declared prefix with OR logic, so holding a grant under either prefix authorizes the action.
+A blueprint with no `config.admin` block at all (any short-form blueprint, including one whose `config` only sets `data`) gets a permission group of its own, `flex.<type>`, with the `crudpl` actions. It is listed with the other directories in the Admin2 group and user editors. To let editors manage a team directory, grant their group `flex.team.list`, `flex.team.read`, `flex.team.create`, `flex.team.update` and `flex.team.delete` as needed:
+
+[codesh=yaml]
+# user/config/groups.yaml (edited for you by the Admin2 group editor)
+editors:
+  access:
+    api:
+      access: true
+    flex:
+      team:
+        list: true
+        read: true
+        update: true
+[/codesh]
+
+Accounts holding the generic `admin.flex-object.<action>` permissions keep their access to these directories too, unless the `flex.<type>` permission is explicitly denied for them.
+
+### Declared permissions
+
+A blueprint that has a `config.admin` block keeps exactly the permissions it declares and gets no generated group. A directory declares its permissions under `config.admin.permissions`, keyed by a **prefix**. Each prefix expands into per-action grants (`<prefix>.list`, `<prefix>.create`, `<prefix>.read`, `<prefix>.update`, `<prefix>.delete`) that appear in the user and group editors and are checked by Admin2 and the REST API.
+
+Declare **both** an `admin.<type>` prefix (the legacy Grav 1.7 prefix, for migrated accounts and the classic admin) **and** an `api.<type>` prefix (the Grav 2.0 prefix that Admin2 and the REST API actually grant against). The API layer checks every declared prefix with OR logic, so holding a grant under either prefix authorizes the action.
 
 [codesh=yaml]
 config:
@@ -532,7 +558,7 @@ config:
       admin.contacts:
         type: crudpl   # create, read, update, delete, publish, list
         label: Contacts
-      # Grav 2.0 prefix (Admin Next + REST API grants)
+      # Grav 2.0 prefix (Admin2 + REST API grants)
       api.contacts:
         type: crudpl
         label: Contacts API
@@ -540,16 +566,16 @@ config:
 
 The `type` shorthand expands to a set of actions: `crudl` gives create, read, update, delete, and list; `crudpl` adds publish. The actions Flex checks are `list`, `create`, `read`, `update`, and `delete`.
 
-### Default-deny since flex-objects 1.4.3
+### A `config.admin` block without permissions
 
 > [!WARNING]
-> Since flex-objects **1.4.3** (security fix [GHSA-23vq-365v-qcmh](https://github.com/trilbymedia/grav-plugin-flex-objects/security/advisories)), a directory whose blueprint defines **no** `permissions` block is **denied to every non-super-admin over the REST API** (default-deny). If your directory returns 403 for editors but works for you, a missing `permissions` block is almost always the reason. Add the `admin.<type>` + `api.<type>` prefixes shown above and the grants will start working.
+> A blueprint that has a `config.admin` block but no `permissions` in it is closed to everyone except super admins and accounts holding the generic `admin.flex-object.<action>` permissions. This has been the rule since flex-objects 1.4.3 (security fix GHSA-23vq-365v-qcmh). If your directory returns 403 for editors but works for you, this is almost always the reason. Either add a `permissions` block as shown above, or remove `config.admin` and use field hints instead, so the directory gets its own `flex.<type>` group.
 
 ### Super admins
 
 Super admins bypass the per-directory checks entirely. There are two super scopes, and either one grants full access:
 
-* **Admin Next** sessions carry `api.super`.
+* **Admin2** sessions carry `api.super`.
 * **Classic** accounts carry `admin.super`.
 
 A migrated classic super admin may hold `admin.super` but not `api.super`, and vice versa, which is why the API accepts either.

@@ -15,7 +15,7 @@ Once a Flex Type is registered you interact with its data at runtime through fou
 The entry point is always the Flex service, registered in the Grav container under the `flex` key. In Twig you reach it with `grav.get('flex')`; in PHP with `Grav::instance()->get('flex')`. From there you request a directory by name, then a collection or a single object, then work with individual objects and their properties.
 
 > [!NOTE]
-> Collection and object manipulation methods (`sort`, `filterBy`, `limit`, and friends) return **a modified copy**. The original instance is left untouched, so you can chain calls safely without mutating shared state.
+> Collection and object manipulation methods (`sort`, `filterBy`, `limit`, and friends) return **a modified copy**. The original instance is left untouched, so you can chain calls safely without mutating shared state. The one exception is `preloadRelated()`, which returns the same collection.
 
 ## Flex
 
@@ -379,6 +379,63 @@ if ($directory) {
 [/codesh]
 [/codesh-group]
 
+### getObjectLabel()
+
+`getObjectLabel( object ): string` Get the display name of an object, the one relation pickers, list cells, backlink panels and delete messages show instead of its key.
+
+Parameters:
+- **object** An [object](#object) of this directory (`object`)
+
+Returns:
+- `string` Label, never empty
+
+The label comes from the first of these that gives a value:
+
+1. The blueprint's top-level `label`, or else `config.admin.edit.title.template`. A template is used only when it holds nothing but `{{ object.field }}` placeholders and plain text. A placeholder may name a dotted field (`{{ object.header.title }}`), may have a fallback (`{{ object.year ?? 'n.d.' }}`, translated when it is a language key in capitals such as `PLUGIN_MYPLUGIN.UNTITLED`), and may have filters, which are ignored. A template with any other Twig (a `{% if %}`, a function call such as `form.value()`) is skipped.
+2. The value of the field named in `config.admin.list.title`.
+3. The object's key.
+
+The template is filled in with plain string substitution, never Twig, so it is cheap enough for every row of a list. When no placeholder has a value and none has a fallback, the template counts as empty and the next step is used, so a separator on its own (`, `) never becomes a label.
+
+[div class="table-keycol"]
+
+| Template | Label of the book `the-hobbit` |
+| :--- | :--- |
+| `'{{ object.title }}'` | `The Hobbit` |
+| `'{{ object.title }} ({{ object.year ?? 'n.d.' }})'` | `The Hobbit (1937)`, or `The Hobbit (n.d.)` without a year |
+| `'{{ object.subtitle ?? 'Untitled' }}'` | `Untitled` when the book has no subtitle |
+| `'{{ object.title }}{% if object.year %} ({{ object.year }}){% endif %}'` | Not a label template: the list title field is used instead |
+
+[/div]
+
+[codesh-group]
+[codesh=twig title="Twig"]
+{% set directory = grav.get('flex').directory('books') %}
+{% set book = directory.object('the-hobbit') %}
+
+<h2>{{ directory.objectLabel(book)|e }}</h2>
+[/codesh]
+[codesh=php title="PHP"]
+use Grav\Common\Grav;
+use Grav\Framework\Flex\Interfaces\FlexDirectoryInterface;
+use Grav\Framework\Flex\Interfaces\FlexObjectInterface;
+
+/** @var FlexDirectoryInterface|null $directory */
+$directory = Grav::instance()->get('flex')->getDirectory('books');
+if ($directory) {
+
+    /** @var FlexObjectInterface|null $book */
+    $book = $directory->getObject('the-hobbit');
+    if ($book) {
+        /** @var string $label */
+        $label = $directory->getObjectLabel($book);
+        // = 'The Hobbit'
+    }
+
+}
+[/codesh]
+[/codesh-group]
+
 The directory also exposes a handful of introspection helpers you will occasionally reach for from PHP: `getFlexType()` (the directory name), `getObjectClass()` and `getCollectionClass()` (the classes configured under `config.data`), `getConfig()` (the resolved blueprint config), and `getBlueprint()` (the directory's blueprint). These are most useful when you are writing your own object or collection classes.
 
 ## Collection
@@ -386,7 +443,7 @@ The directory also exposes a handful of introspection helpers you will occasiona
 A **Flex Collection** is an **ordered map of objects** that can also be used like a list. It provides methods to render output, fetch objects by key, and to sort, filter, group, and slice the set. Flex collections build on [Doctrine Collections](https://www.doctrine-project.org/projects/doctrine-collections/en/2.2/index.html), so the standard array-style helpers (`first()`, `last()`, `getKeys()`, `toArray()`, `isEmpty()`, `contains()`, and so on) are available too.
 
 > [!NOTE]
-> Every method below returns **a modified copy** of the collection. The original is never changed, which makes long chains such as `collection.filterBy(...).sort(...).limit(...)` safe.
+> Every method below except `preloadRelated()` returns **a modified copy** of the collection. The original is never changed, which makes long chains such as `collection.filterBy(...).sort(...).limit(...)` safe.
 
 ### render()
 
@@ -549,6 +606,38 @@ if ($collection) {
 }
 [/codesh]
 [/codesh-group]
+
+A value that is stored as a list matches when the list contains the filter value. That is how you filter on a relation field with `multiple: true`: the books whose `genres` include `fantasy`. Relation fields compare their keys as strings, and a single relation matches its one key.
+
+[codesh-group]
+[codesh=twig title="Twig"]
+{% set books = grav.get('flex').collection('books') %}
+
+{# Books with fantasy among their genres #}
+{% set fantasy = books.filterBy({ genres: 'fantasy' }) %}
+
+{# Books by one author #}
+{% set tolkien = books.filterBy({ author: 'j-r-r-tolkien' }) %}
+
+<p>{{ fantasy|length }} fantasy books, {{ tolkien|length }} by Tolkien.</p>
+[/codesh]
+[codesh=php title="PHP"]
+use Grav\Common\Grav;
+use Grav\Framework\Flex\Interfaces\FlexCollectionInterface;
+
+/** @var FlexCollectionInterface|null $books */
+$books = Grav::instance()->get('flex')->getCollection('books');
+if ($books) {
+
+    $fantasy = $books->filterBy(['genres' => 'fantasy']);
+    $tolkien = $books->filterBy(['author' => 'j-r-r-tolkien']);
+
+}
+[/codesh]
+[/codesh-group]
+
+> [!TIP]
+> Relation fields, and fields marked `index: true` in the blueprint, are kept in the directory index. When every filter names such a field, `filterBy()` on an index (what `collection()` returns) runs on the index entries without loading the objects.
 
 ### reverse()
 
@@ -879,6 +968,51 @@ if ($collection) {
 [/codesh]
 [/codesh-group]
 
+### preloadRelated()
+
+`preloadRelated( ...names ): Collection` Load the objects that relation fields of every member point at, one batch per target directory, so that [`related()`](#related) on each member reads from memory instead of loading its targets one object at a time.
+
+Parameters:
+- **names** One or more relation names: the relation field names, dotted when the field is nested (`string`)
+
+Returns:
+- [Collection](#collection) (`object`) The same instance, for chaining
+
+> [!NOTE]
+> Unlike the methods above, `preloadRelated()` does not make a copy: it fills the target directories' object cache and returns the collection it was called on. Unknown names are ignored. On an index (what `collection()` returns), the keys are read from the index entries, so the members themselves are not loaded just to find their targets.
+
+[codesh-group]
+[codesh=twig title="Twig"]
+{% set books = grav.get('flex').collection('books').preloadRelated('author', 'genres') %}
+
+<ul>
+  {% for book in books %}
+    <li>
+      {{ book.title|e }} by {{ book.related('author').name|e }}
+      ({{ book.related('genres')|map(genre => genre.title)|join(', ')|e }})
+    </li>
+  {% endfor %}
+</ul>
+[/codesh]
+[codesh=php title="PHP"]
+use Grav\Common\Grav;
+use Grav\Framework\Flex\Interfaces\FlexCollectionInterface;
+
+/** @var FlexCollectionInterface|null $books */
+$books = Grav::instance()->get('flex')->getCollection('books');
+if ($books) {
+
+    // One load of every author and one of every genre, instead of one per book.
+    $books->preloadRelated('author', 'genres');
+
+    foreach ($books as $book) {
+        $author = $book->related('author'); // read from memory
+    }
+
+}
+[/codesh]
+[/codesh-group]
+
 ### Fetching a single object
 
 You can pull one object out of a collection by its key, either with array access or with the `get()` method. Both return `null` when the key is not present.
@@ -951,7 +1085,7 @@ if ($collection) {
 
 ## Object
 
-A **Flex Object** represents a single record in a directory: one contact, one order, one entry. It wraps that record's data with typed property access (`getProperty`, `setProperty`, and friends), knows its own key and type, renders itself through a layout, and can answer authorization questions. Objects also carry the persistence methods (`save()`, `delete()`, `update()`, `create()`) when you need to write data back to storage.
+A **Flex Object** represents a single record in a directory: one contact, one order, one entry. It wraps that record's data with typed property access (`getProperty`, `setProperty`, and friends), knows its own key and type, renders itself through a layout, follows its relations to other objects, and can answer authorization questions. Objects also carry the persistence methods (`save()`, `delete()`, `update()`, `create()`) when you need to write data back to storage.
 
 ### render()
 
@@ -1112,4 +1246,105 @@ if ($object && $object->isAuthorized('update', 'admin')) {
 [/codesh]
 [/codesh-group]
 
-Beyond these, objects expose persistence and form helpers that you will use when writing data: `getFlexKey()` and `getStorageKey()` (unique identifiers), `getTimestamp()`, `exists()`, `update( data, files )`, `create( [key] )`, `createCopy( [key] )`, `save()`, `delete()`, `getBlueprint()`, and `getForm()`. Saving and deleting fire the `onFlexObjectAfterSave` and `onFlexObjectAfterDelete` events, so plugins can react to writes (see the [Flex REST API](/2/api/endpoints/flex-objects) and the events reference for the full picture).
+### related()
+
+`related( name ): Object | Collection | null` Get the object a relation field points at, or, for a relation with `multiple: true`, the objects it points at in the order their keys were stored.
+
+Parameters:
+- **name** Relation name: the relation field name, dotted when the field is nested (`string`)
+
+Returns:
+- [Object](#object) (`object`) For a single relation
+- [Collection](#collection) (`object`) For a multiple relation, empty when the field holds no keys
+- `null` A single relation that is empty or whose key no longer exists, or a relation to a directory that is not registered
+
+All keys of the field load in one batch, and keys of objects that no longer exist are skipped. After [`preloadRelated()`](#preloadrelated) on a collection, the objects come from memory. An unknown name throws an `InvalidArgumentException` that lists the relation names of the directory.
+
+> [!NOTE]
+> `related()` does not check permissions, the same as `getObject()`: Twig and PHP are trusted code. Outside admin requests (frontend pages and the CLI), the target directory's `site.filter` rules apply, as they do for `getCollection()`, so a filtered-out target comes back as `null` or is left out of the collection. Admin2 and authenticated REST API requests count as admin requests, so the filters are skipped there.
+
+[codesh-group]
+[codesh=twig title="Twig"]
+{% set book = grav.get('flex').object('kalpa-imperial', 'books') %}
+
+<p>{{ book.title|e }} by {{ book.related('author').name|e }}{% if book.related('translator') %}, translated by {{ book.related('translator').name|e }}{% endif %}</p>
+
+<ul>
+  {% for genre in book.related('genres') %}
+    <li>{{ genre.title|e }}</li>
+  {% endfor %}
+</ul>
+[/codesh]
+[codesh=php title="PHP"]
+use Grav\Common\Grav;
+use Grav\Framework\Flex\Interfaces\FlexCollectionInterface;
+use Grav\Framework\Flex\Interfaces\FlexObjectInterface;
+
+/** @var FlexObjectInterface|null $book */
+$book = Grav::instance()->get('flex')->getObject('kalpa-imperial', 'books');
+if ($book) {
+
+    /** @var FlexObjectInterface|null $author */
+    $author = $book->related('author');
+
+    /** @var FlexCollectionInterface $genres */
+    $genres = $book->related('genres');
+
+}
+[/codesh]
+[/codesh-group]
+
+### referencedBy()
+
+`referencedBy( inverse ): Index` Get the objects that point at this object through a relation field of another directory (or of its own, for a tree).
+
+Parameters:
+- **inverse** Reverse name of the relation (`string`): the relation field's `inverse:` value, or by default the type of the directory that holds the field. For an author, `books` are the books whose `author` is that author.
+
+Returns:
+- **Index** (`object`) The pointing objects. An index works like a [collection](#collection) (loop over it, `|length`, `filterBy()`, `sort()`), and the objects load only when you read them.
+
+The objects are found in the source directory's index, so counting them (`author.referencedBy('books')|length`) loads none. Only relations of enabled directories count, and a relation with `inverse: false` has no reverse name.
+
+> [!NOTE]
+> Outside admin requests (frontend pages and the CLI), the source directory's `site.filter` rules apply, as they do for `getCollection()`. Admin2 and authenticated REST API requests count as admin requests, so the filters are skipped there. No permissions are checked.
+
+> [!WARNING]
+> An unknown name throws an `InvalidArgumentException` that lists the valid ones, for example `authors: No relation "book" points at this type; valid names: books, translations`. When two relation fields of one directory point at the same target without their own `inverse:` names, they are named `<type>.<field>` (`books.author`, `books.translator`) until you add the names, and the doctor reports an error.
+
+[codesh-group]
+[codesh=twig title="Twig"]
+{% set author = grav.get('flex').object('ursula-k-le-guin', 'authors') %}
+
+<h3>Books by {{ author.name|e }} ({{ author.referencedBy('books')|length }})</h3>
+<ul>
+  {% for book in author.referencedBy('books') %}
+    <li>{{ book.title|e }}</li>
+  {% endfor %}
+</ul>
+
+<h3>Translated by {{ author.name|e }}</h3>
+<ul>
+  {% for book in author.referencedBy('translations') %}
+    <li>{{ book.title|e }}</li>
+  {% endfor %}
+</ul>
+[/codesh]
+[codesh=php title="PHP"]
+use Grav\Common\Grav;
+use Grav\Framework\Flex\Interfaces\FlexIndexInterface;
+use Grav\Framework\Flex\Interfaces\FlexObjectInterface;
+
+/** @var FlexObjectInterface|null $author */
+$author = Grav::instance()->get('flex')->getObject('ursula-k-le-guin', 'authors');
+if ($author) {
+
+    /** @var FlexIndexInterface $books */
+    $books = $author->referencedBy('books');
+    $count = count($books); // 3, read from the books index
+
+}
+[/codesh]
+[/codesh-group]
+
+Beyond these, objects expose persistence and form helpers that you will use when writing data: `getFlexKey()` and `getStorageKey()` (unique identifiers), `getTimestamp()`, `exists()`, `update( data, files )`, `create( [key] )`, `createCopy( [key] )`, `save()`, `delete()`, `getBlueprint()`, and `getForm()`. Saving and deleting fire the `onFlexObjectAfterSave` and `onFlexObjectAfterDelete` events, so plugins can react to writes. `delete()` also follows the `on_delete` rule of every relation pointing at the object: it throws a `FlexRestrictException` (code 409) before writing anything when a `restrict` relation blocks it or when it would change more than 500 other objects, and otherwise clears or deletes the objects pointing at it first. See [Extending Flex in PHP](/2/advanced/flex/php-and-events#deleting-objects-that-others-point-at) for the delete plan and the event order, and the [Flex REST API](/2/api/endpoints/flex-objects) for how the API reports these.

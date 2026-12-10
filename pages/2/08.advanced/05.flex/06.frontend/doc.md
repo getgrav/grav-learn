@@ -16,6 +16,8 @@ Once you have a Flex Type defined and its directory enabled, the next step is ge
 
 You can mix and match these freely. A landing page might use the shortcode for a quick list, while a dedicated theme template renders the detailed single-object view.
 
+All three render through the same Flex templates, one for a collection and one for an object. A new directory has none, so a page that shows it prints `Layout 'default' for flex collection '<type>' was not found` until you add them. The [Quickstart](/2/advanced/flex/quickstart) adds a pair in five minutes, and the [worked examples](/2/advanced/flex/examples) include complete sets you can copy.
+
 ## The `[flex-objects]` Shortcode
 
 The `[flex-objects]` shortcode (aliased as `[flex]`) renders a Flex collection inline, anywhere page content is processed. It is the recommended way to show Flex data inside content because it does not require you to open up Twig-in-content.
@@ -168,6 +170,19 @@ For full control you render Flex collections and objects directly from Twig in y
 {% render object layout: 'custom' with { context_variable: true } %}
 [/codesh]
 
+### Where to keep your templates
+
+Flex templates can live in your theme's `templates/flex` folder, or in `user/templates/flex`, which no theme or plugin update ever overwrites. To use `user/templates`, add this line to `user/config/plugins/flex-objects.yaml`:
+
+[codesh=yaml]
+extra_site_twig_path: 'user://templates'
+[/codesh]
+
+Your theme's own `templates/flex` folder still wins when both have a template. Page templates in `user/templates` are found too, so an `events.html.twig` page template can live next to the Flex templates it uses. The setting is off by default because files in `user/templates` can override Grav's own templates of the same name.
+
+> [!WARNING]
+> Don't keep custom templates in `user/plugins/flex-objects/templates`. Updating a plugin replaces its whole folder, so they would be lost.
+
 ### Template lookup
 
 Flex templates live in your theme's (or plugin's) `templates/flex` folder. Each type gets two subfolders, one for rendering the collection and one for rendering a single object:
@@ -188,6 +203,22 @@ Grav resolves the template by type and layout name:
 - Objects load from `flex/{TYPE}/object/{LAYOUT}.html.twig`
 
 The `{LAYOUT}` segment is the `layout:` you pass to `render` (falling back to `default`), and the filename basename is the layout name. In the example above we have a `default` layout for both the collection and the object.
+
+### Variables in a Flex template
+
+A template rendered with `{% render %}` gets `collection` (or `object`), `directory`, `layout`, and whatever you pass with `with { ... }`. The `page` and `uri` variables of the page template are **not** there, so `page.url` comes out empty. Read them through `grav` instead:
+
+[codesh=twig]
+{% set base = grav.page.url %}                         {# the page being shown #}
+{% set genre = grav.uri.query('genre') %}               {# ?genre=... #}
+{% set authors_url = grav.pages.find('/library/authors').url %}
+[/codesh]
+
+Or work them out once in the collection template and pass them down to each object:
+
+[codesh=twig]
+{% render person layout: 'card' with { base: grav.page.url } %}
+[/codesh]
 
 ### Collection template
 
@@ -247,6 +278,62 @@ Here is an example object template:
 </div>
 [/codesh]
 
+### Related objects
+
+When a directory has [relation fields](/2/advanced/flex/relations), a template can follow them in both directions:
+
+[codesh=twig]
+{# flex/books/object/default.html.twig #}
+{% set author = object.related('author') %}
+{% set reviews = object.referencedBy('reviews').sort({ reviewed: 'DESC' }) %}
+
+<h2>{{ object.title|e }}</h2>
+{% if author %}<p>by {{ author.name|e }}</p>{% endif %}
+<p>{{ object.related('genres')|map(g => g.title)|join(', ') }}</p>
+
+<h3>Reviews ({{ reviews|length }})</h3>
+{% for review in reviews %}
+  <blockquote>{{ review.body|e }} ({{ review.rating }} / 5)</blockquote>
+{% endfor %}
+[/codesh]
+
+In a collection template, call `preloadRelated()` before the loop, so the related objects of the whole list load in one batch per directory:
+
+[codesh=twig]
+{% for book in collection.sort({ title: 'ASC' }).preloadRelated('author', 'genres') %}
+  {% render book layout: 'card' with { base: grav.page.url } %}
+{% endfor %}
+[/codesh]
+
+### A page template that queries Flex
+
+You don't need the flex-objects page type to show a directory. Any page template can load one with `grav.get('flex')`, which is handy when the page needs its own logic. This is the events page from the [events example](/2/advanced/flex/examples/events), shortened:
+
+[codesh=twig]
+{% extends 'partials/base.html.twig' %}
+
+{% block content %}
+  {% set directory = grav.get('flex').directory('events') %}
+  {% set id = uri.param('id') %}
+  {% set event = id ? directory.object(id) : null %}
+
+  {% if event and event.published %}
+    {% render event layout: 'default' %}
+  {% else %}
+    {% set now = 'now'|date('Y-m-d H:i') %}
+    {% set events = directory.collection.filterBy({ published: true })
+        .sort({ starts: 'ASC' })
+        .preloadRelated('venue', 'speakers') %}
+
+    {% for event in events|filter(e => e.starts >= now) %}
+      {% render event layout: 'row' %}
+    {% endfor %}
+  {% endif %}
+{% endblock %}
+[/codesh]
+
+Here `page` and `uri` are available, because this is the page template itself. Saved as `events.html.twig` (in your theme, or in `user/templates` with `extra_site_twig_path` set), it is used by any page whose file is `events.md`.
+
 ### Custom layouts
 
 Custom layouts let you build any number of different views into your collections and objects. Create one by adding a new file next to `default.html.twig`; the file's basename becomes the layout name. Rendering with `{% render collection layout: 'cards' %}` then loads `flex/{TYPE}/collection/cards.html.twig`.
@@ -266,4 +353,4 @@ Custom layouts let you build any number of different views into your collections
 
 [/div]
 
-For the REST API and Admin Next ways of working with the same data, see [Flex REST API](/2/api/endpoints/flex-objects) and the [Admin Next](/2/advanced/flex) sections.
+For the REST API and Admin2 ways of working with the same data, see [Flex REST API](/2/api/endpoints/flex-objects) and [Managing Flex in Admin2](/2/advanced/flex/administration).
