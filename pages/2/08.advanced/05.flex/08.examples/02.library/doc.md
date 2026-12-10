@@ -19,11 +19,11 @@ A small library with four linked directories: 9 authors, 16 books, 7 genres and 
 [codesh]
 flex-demo-library/
   README.md
-  user/blueprints/flex-objects/authors.yaml     authors, one JSON file
+  user/blueprints/flex-objects/authors.yaml     authors, one JSON file, each with a photo
   user/blueprints/flex-objects/books.yaml       books, one folder per book
   user/blueprints/flex-objects/genres.yaml      genres, one JSON file
   user/blueprints/flex-objects/reviews.yaml     reviews, one JSON file
-  user/data/flex-objects/                       the sample data
+  user/data/flex-objects/                       the sample data and the authors' photos
   user/pages/library/flex-objects.md            /library (books)
   user/pages/library/authors/flex-objects.md    /library/authors
   user/templates/flex/books/                    book list, book card, book page
@@ -115,6 +115,10 @@ config:
 
 ![The Books list in Admin2 filtered to two genres, with author and genre names shown as chips in their columns and the list sorted by year](books-list.png)
 
+- **Authors**: the first column shows each author's photo as a thumbnail. `photo` is a `type: file` field with `list:`, and its `destination` is one shared folder, `user/data/flex-objects/author-photos`, because all the authors are stored in one JSON file.
+
+![The Authors list in Admin2: a small photo thumbnail in the first column of each row, then name, year of birth and country](authors-list.png)
+
 - **Books**: the Author and Genres columns show names. Filter by Genres and pick two; sort by First published.
 - **Edit Kalpa Imperial**: Author and Translator are pickers searching the authors, Genres is a row of chips you can reorder.
 
@@ -122,7 +126,7 @@ config:
 
 - **Edit Ursula K. Le Guin**: under the form are two panels, the books she wrote and the one she translated. Each has an **Add** button that starts a new book already pointing at her.
 
-![Ursula K. Le Guin's edit screen in Admin2, with her details at the top and two panels below listing the books she wrote and the book she translated](author-panels.png)
+![Ursula K. Le Guin's edit screen in Admin2, with her photo and details at the top and two panels below listing the books she wrote and the book she translated](author-panels.png)
 
 Then try deleting things:
 
@@ -210,6 +214,16 @@ An author's page uses both reverse names, because books point at authors twice:
 {% set books = object.referencedBy('books').sort({ year: 'ASC' }) %}
 {% set translations = object.referencedBy('translations').sort({ year: 'ASC' }) %}
 [/codesh]
+
+The author list and page show the author's photo. The field stores its file by path, so the template takes the first entry, looks it up by name in the field's media, and makes a square copy with `cropZoom()`:
+
+[codesh=twig]
+{%- set file = object.photo ? object.photo|first : null -%}
+{%- set photo = file ? object.getMediaField('photo')[file.name] : null -%}
+{% if photo %}<img src="{{ photo.cropZoom(320, 320).url|e }}" alt="{{ object.name|e }}" width="160" height="160">{% endif %}
+[/codesh]
+
+The photos are CC0 avatars from DiceBear's lorelei style, by Lisa Wischofsky.
 
 ## Through the API
 

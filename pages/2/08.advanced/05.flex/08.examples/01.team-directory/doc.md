@@ -12,7 +12,7 @@ process:
 
 A staff directory for Larkspur, a made-up company of fourteen people. It is a single directory built from a short-form blueprint, with no `config` block at all, and it shows how much Grav fills in from a few hints on the fields.
 
-![The Team page on the site: people grouped under Engineering, Design and other department headings, each shown as a card with their name, role, office and pronouns](team-site.png)
+![The Team page on the site: people grouped under Engineering, Design and other department headings, each shown as a card with their photo, name, role, office and pronouns](team-site.png)
 
 ## What's in the zip
 
@@ -21,6 +21,7 @@ flex-demo-team/
   README.md
   user/blueprints/flex-objects/team.yaml                    the directory
   user/data/flex-objects/team.json                          14 people
+  user/data/flex-objects/team-photos/                       their photos
   user/pages/team/flex-objects.md                           the /team page
   user/templates/flex/team/collection/default.html.twig     the list, grouped by department
   user/templates/flex/team/object/card.html.twig            one person in the list
@@ -59,6 +60,15 @@ form:
       validate:
         type: bool
       list: { width: 8, label: Live }
+
+    photo:
+      type: file
+      label: Photo
+      destination: 'user://data/flex-objects/team-photos'
+      multiple: false
+      accept:
+        - 'image/*'
+      list: { width: 8, label: '' }
 
     name:
       type: text
@@ -120,6 +130,8 @@ form:
 What each hint does here:
 
 - `list: { width: 8, label: Live }` makes Published a narrow column headed **Live**.
+- `list: { width: 8, label: '' }` on photo makes a narrow column with no heading. A column for a file field shows a thumbnail of the image, see [Image columns](/2/advanced/flex/administration#image-columns).
+- `destination` on photo puts every photo in one shared folder. The whole team is stored in one JSON file, so there is no folder per person to keep them in.
 - `list: link` makes Name the column that opens the editor.
 - `list: true` on role, department, email and office gives four more columns.
 - `search: true` on name, role and email is what the search box looks in.
@@ -140,7 +152,7 @@ Things to try:
 - **Export** as CSV with a filter applied: only the filtered people are exported.
 - Open the column chooser and add **Start date** as a column.
 
-![The Team editor in Admin2, with the person's name as the heading and fields for Published, Name, Role, Department, Email, Office, Start date, Pronouns and Short bio](team-edit.png)
+![The Team editor in Admin2, with the person's name as the heading and fields for Published, Photo, Name, Role, Department, Email, Office, Start date, Pronouns and Short bio](team-edit.png)
 
 ## On the site
 
@@ -184,7 +196,10 @@ flex:
 Each person is rendered with the `card` layout, `flex/team/object/card.html.twig`, which gets the page URL and the office names passed in:
 
 [codesh=twig]
+{%- set file = object.photo ? object.photo|first : null -%}
+{%- set photo = file ? object.getMediaField('photo')[file.name] : null -%}
 <div class="team-card">
+  {% if photo %}<img class="team-photo" src="{{ photo.cropZoom(160, 160).url|e }}" alt="" width="80" height="80">{% endif %}
   <h3><a href="{{ base }}/id:{{ object.key|e('url') }}">{{ object.name|e }}</a></h3>
   <p>{{ object.role|e }}</p>
   <p class="team-meta">
@@ -193,6 +208,8 @@ Each person is rendered with the `card` layout, `flex/team/object/card.html.twig
   </p>
 </div>
 [/codesh]
+
+The `photo` field stores its file by path, so the card takes the first (and only) entry and looks the image up by name in the field's media, `getMediaField('photo')`, which reads the field's `destination` folder. `cropZoom(160, 160)` makes a square copy in Grav's image cache, sized for a sharp 80-pixel circle on high-density screens. The photos are CC0 avatars from DiceBear's notionists style, by Zoish.
 
 A name links to `/team/id:<key>`, which the same page renders with the `default` object layout. That template checks `object.published` itself, so an unpublished person's page says they aren't listed instead of showing their details.
 
