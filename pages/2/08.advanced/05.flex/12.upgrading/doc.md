@@ -19,7 +19,7 @@ Flex Objects 2 is built so existing directories keep working: full blueprints, s
 | Grav | 2.2.43 or later |
 | PHP | 8.3 or later |
 | API plugin | 1.1.37 or later |
-| Admin2 | 2.2.32 or later |
+| Admin2 | 2.2.32 or later, when Admin2 is installed (GPM updates it; it isn't installed for you) |
 | Flex Objects | 2.0.0 |
 
 [/div]

@@ -10,7 +10,7 @@ process:
 
 Flex Objects 2.0 makes custom data much quicker to set up and lets directories point at each other. A directory used to need a long blueprint with storage, list columns, search fields, a menu entry and a permissions block spelled out by hand. Now a title and a list of fields is enough, and Grav fills in the rest. Fields can also be relations, so a book can point at its author, a review at its book, and an event at its venue and speakers, with Admin2, Twig and the REST API all following those links.
 
-Flex Objects 2.0.0 needs **Grav 2.2.43** or later, **PHP 8.3** or later and **Admin2 2.2.32** or later. Grav 1.7 sites and the classic admin stay on the 1.4.x line.
+Flex Objects 2.0.0 needs **Grav 2.2.43** or later, **PHP 8.3** or later, the **API** plugin 1.1.37 or later and, where Admin2 is installed, **Admin2 2.2.32** or later. Grav 1.7 sites and the classic admin stay on the 1.4.x line.
 
 > [!TIP]
 > The fastest way to see it all working is to download one of the [worked examples](/2/advanced/flex/examples). Each one is a zip you copy into a site's `user` folder.

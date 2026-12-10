@@ -145,6 +145,27 @@ The rules are:
 
 If your plugin has no `grav` dependency at all today, add one before using qualified entries; there is otherwise nothing to stop an older install misreading them.
 
+### Requiring a Version Only When a Package Is Installed
+
+Sometimes a plugin works without another package, but needs a newer version of it when it is there. Flex Objects 2.0 is the first example: it works on sites without Admin2, but where Admin2 is installed it needs 2.2.32 or later for its relation picker. Add `if_installed: true` to that entry (Grav 2.2.43 or later):
+
+[codesh=yaml line-numbers="true"]
+dependencies:
+  - { name: grav, version: '>=2.2.43' }
+  - { name: api, version: '>=1.1.37' }
+  - { name: admin2, version: '>=2.2.32', if_installed: true }
+[/codesh]
+
+* If the package is installed and older, GPM updates it alongside your plugin, as with any dependency.
+* If it isn't installed, GPM leaves it out: it is not installed for your plugin, and neither are its own dependencies.
+* If another package needs it outright, it is installed as usual.
+* Uninstalling the package is allowed while your plugin stays, and uninstalling your plugin never offers to remove it.
+
+Because a package that skips GPM (copied in by hand, or installed from a zip) can still meet an older version, check the installed version at run time before using what the newer version adds.
+
+> [!NOTE]
+> **IMPORTANT:** As with `grav:` above, list a `grav` dependency of **2.2.43 or later first**. An older Grav ignores `if_installed` and treats the entry as required, so without it such a site would install the package. With it, the site stops with "please update Grav" and the newer GPM resolves the rest.
+
 
 ## For Site Administrators
 
