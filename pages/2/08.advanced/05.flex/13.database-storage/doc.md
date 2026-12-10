@@ -50,6 +50,8 @@ data:
   storage: database
 [/codesh]
 
+If the storage type is misspelled, or flex-objects 2.0 isn't enabled to register `database`, the directory falls back to the default file storage (`user-data://flex-objects/<type>.json`) instead of failing, logs a warning, and the doctor reports it. The built-in accounts, groups and pages directories have no safe default, so for them an unknown type is an error.
+
 The site settings win over the blueprint. A full blueprint that spells out its own `config.data.storage` also wins over the short `storage: database` line, so for those use the site settings or the [full form](/2/advanced/flex/custom-types/blueprint-reference#storage). The long form takes options:
 
 [codesh=yaml]
@@ -166,7 +168,7 @@ $ bin/plugin flex-objects doctor books
 
 | Level | Finding |
 | :--- | :--- |
-| error | `storage: database` was asked for, but the database storage type isn't registered, so the directory uses files. Update Grav and enable the flex-objects plugin 2.0. |
+| error | A storage type was asked for that nothing registers (a typo such as `databse`, or `database` while the flex-objects plugin 2.0 isn't enabled), so the directory uses the default file storage, `user-data://flex-objects/<type>.json`. Fix the name, or enable flex-objects 2.0. |
 | error | The `database` settings are wrong: an unknown `type` or `auto_migrate`, or an invalid `prefix`. |
 | error | The PDO driver for the engine isn't installed (`pdo_sqlite`, `pdo_mysql` or `pdo_pgsql`). |
 | error | The connection fails, or the schema has pending steps that `auto_migrate` won't apply. Run `db migrate`. |

@@ -194,7 +194,7 @@ Use it on the fields you filter or sort by most: dates, statuses, ratings. For d
 
 ## In Admin2
 
-- **Edit screen**: a picker that searches the other directory. For `multiple`, the chosen objects show as chips you can reorder.
+- **Edit screen**: a picker that searches the other directory. For `multiple`, the chosen objects show as chips you can reorder. A key whose object no longer exists (purged from the trash, or deleted by hand) shows as **Deleted item**, with the key in its tooltip, so you can clear it. The account editor's Groups field uses the same picker.
 - **List**: relation columns show names, and the filter bar offers a picker for each relation field, so you can list the books of two authors at once.
 - **Reverse panels**: editing an author shows a panel for each relation pointing at authors, listing those objects with an **Add** button that starts a new book already pointing at this author.
 - **Deletes**: the dialogs above.
