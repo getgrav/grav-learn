@@ -182,7 +182,7 @@ $ bin/plugin flex-objects doctor books
 
 ## Moving data
 
-`migrate-storage` moves a directory between file storage and database storage, in either direction, and checks the copy before anything changes. Make sure the database schema is installed first (`bin/plugin flex-objects db migrate`, which does nothing when it is current), then start with a dry run:
+`migrate-storage` moves a directory between file storage and database storage, in either direction, and checks the copy before anything changes. On SQLite the command sets the schema up itself under the default `auto_migrate: sqlite`. On MySQL or PostgreSQL, install it first with `bin/plugin flex-objects db migrate` (it does nothing when the schema is current). Then start with a dry run:
 
 [codesh=bash]
 $ bin/plugin flex-objects migrate-storage books --to=database --dry-run
