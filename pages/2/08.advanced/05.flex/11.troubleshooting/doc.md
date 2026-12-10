@@ -79,8 +79,8 @@ Every non-super-admin API caller needs `api.access`, and then the action (`list`
 
 | Blueprint | Permission checked |
 | :--- | :--- |
-| No `config.admin` block at all (any short-form blueprint) | `flex.<type>.<action>`, from a `flex.<type>` group generated for the directory (`crudpl`: create, read, update, delete, publish and list). It is listed under **Flex Directories** in the Admin2 group and user permission editors. The old generic `admin.flex-object.<action>` grant also still works, unless `flex.<type>.<action>` is explicitly denied. |
-| A `config.admin` block without `permissions` | The generic `admin.flex-object.<action>`, shared by every directory like this. |
+| A short-form blueprint (no `config.admin` and no `config.data.storage` block) | `flex.<type>.<action>`, from a `flex.<type>` group generated for the directory (`crudpl`: create, read, update, delete, publish and list). It is listed under **Flex Directories** in the Admin2 group and user permission editors. The old generic `admin.flex-object.<action>` grant also still works, unless `flex.<type>.<action>` is explicitly denied. |
+| A full blueprint (a `config.admin` or `config.data.storage` block) without `permissions` | The generic `admin.flex-object.<action>`, shared by every directory like this. |
 | `config.admin.permissions` declared | `<prefix>.<action>` for each declared prefix. Holding the action under any one of them is enough. |
 
 [/div]

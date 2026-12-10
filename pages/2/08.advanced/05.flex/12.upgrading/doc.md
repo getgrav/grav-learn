@@ -48,7 +48,7 @@ The doctor checks every enabled directory. Fix anything it reports as an error b
 
 ## What behaves differently
 
-- **Blueprints without a `config.admin` block get a `flex.<type>` permission group.** Accounts that reached them through the generic `admin.flex-object.<action>` permissions keep their access unless you explicitly deny the new group. Grant the new group to your editors going forward.
+- **Short-form blueprints get a `flex.<type>` permission group.** A blueprint counts as short form when it has neither a `config.admin` nor a `config.data.storage` block. Accounts that reached it through the generic `admin.flex-object.<action>` permissions keep their access unless you explicitly deny the new group. Grant the new group to your editors going forward. Full blueprints (with either block) keep the permissions they had, so updating Grav before Flex Objects changes nothing for them.
 - **Filters, sorting and `fields=` only accept fields the caller may use.** Password, 2FA and `security@` fields are never filterable, sortable or returned as columns, and fields that aren't list columns need `read` permission. An API client that sorted by such a field now gets the default order.
 - **Exports leave out password, 2FA and `security@` fields**, and exports follow the current list view (search, filters, sort).
 - **The sidebar badge counts from the index**, so it includes unpublished objects, matching the Collections page and the `/count` endpoint.

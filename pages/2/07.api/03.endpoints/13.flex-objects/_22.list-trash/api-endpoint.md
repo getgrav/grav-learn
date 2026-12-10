@@ -46,7 +46,7 @@ Lists what deletes in a directory with [`trash`](/2/advanced/flex/trash) on have
 | `root` | `true` for the object the delete was asked for, `false` for an object it cascaded to. |
 | `depth` | How far down the cascade the entry is: `0` for the root. |
 | `batch_size` | How many entries the batch holds, in all directories. |
-| `batch_root` | The `type`, `key` and `label` of the object that was deleted. Its label is its key unless the caller may list its directory. |
+| `batch_root` | The `type`, `key` and `label` of the object that was deleted, or `null` when the caller may not list that object's directory. |
 | `media` | Whether the entry kept a copy of the object's media files. |
 
 `search` is applied before paging. `meta.trash` has `enabled` (whether the directory's `trash` is on now), `days` (how long entries are kept, `0` until purged by hand) and `count`, the number of entries the directory's trash holds in all, whatever the search or the page. A directory whose trash was turned off later still lists the entries it kept, with `enabled` false. A directory that never had one answers `200` with an empty list.
