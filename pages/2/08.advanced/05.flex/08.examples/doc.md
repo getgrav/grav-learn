@@ -15,7 +15,7 @@ Three complete examples, each a zip you can download, install on a test site and
 | Example | What it shows | Download |
 | :--- | :--- | :--- |
 | [Team directory](/2/advanced/flex/examples/team-directory) | One short-form blueprint with field hints, a label, an icon and export; Admin2 filters; a frontend list grouped by department with a page per person. | [flex-demo-team.zip](/2/advanced/flex/examples/team-directory/flex-demo-team.zip) |
-| [Library](/2/advanced/flex/examples/library) | Authors, books, genres and reviews, linked by relations with each `on_delete` rule; index fields; `related()`, `referencedBy()` and `preloadRelated()` in Twig; `include=` and `/related` in the API. | [flex-demo-library.zip](/2/advanced/flex/examples/library/flex-demo-library.zip) |
+| [Library](/2/advanced/flex/examples/library) | Authors, books, genres and reviews, linked by relations with each `on_delete` rule; index fields; `related()`, `referencedBy()` and `preloadRelated()` in Twig; `include=` and `/related` in the API; the trash, and moving the books to database storage. | [flex-demo-library.zip](/2/advanced/flex/examples/library/flex-demo-library.zip) |
 | [Events](/2/advanced/flex/examples/events) | Events with a venue and speakers: date and choice filters, a page template that splits upcoming and past events, and pages for venues and speakers listing their events. | [flex-demo-events.zip](/2/advanced/flex/examples/events/flex-demo-events.zip) |
 
 [/div]

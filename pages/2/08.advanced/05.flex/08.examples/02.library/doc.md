@@ -241,6 +241,39 @@ Asking for a relation that doesn't exist answers `404` and lists the ones that d
 {"status": 404, "title": "Not Found", "detail": "'authors' has no relation 'novels'. Relations: books, translations."}
 [/codesh]
 
+## Try the trash
+
+All four blueprints have `trash: true`, so a deleted object stays restorable for 30 days. See [Trash](/2/advanced/flex/trash).
+
+- Delete **The Hobbit** in Admin2. The dialog says its reviews move to the trash with it, and an **Undo** button appears afterwards.
+- Open **Books** and choose **Trash**. Restore the book: its reviews come back with it.
+- Delete a genre, then restore it from the **Genres** trash. It is put back on the books that lost it.
+- From the command line, `bin/plugin flex-objects trash list books` lists what is in the books trash.
+
+## Try database storage
+
+The books can live in a SQLite database instead of one folder per book, and nothing else on the site changes. The first command creates the database and its tables. The second checks what a move would do and writes nothing:
+
+[codesh=bash]
+bin/plugin flex-objects db migrate
+bin/plugin flex-objects migrate-storage books --to=database --dry-run
+[/codesh]
+
+Then move the books. The command freezes the directory for a moment, copies the 16 books with their media, compares every book on both sides and only then switches:
+
+[codesh=bash]
+bin/plugin flex-objects migrate-storage books --to=database --switch
+bin/plugin flex-objects db status
+[/codesh]
+
+It writes `user/config/flex/books.yaml` with `data.storage: database`. That line wins over the storage in the `books.yaml` blueprint, which is left as it was. `/library` and Admin2 look the same, and the old folders in `user/data/flex-objects/books/` are still there. To go back:
+
+[codesh=bash]
+bin/plugin flex-objects migrate-storage books --to=files --switch
+[/codesh]
+
+If you move to the database a second time, the rows from the first time are still in it, and the command asks for `--prune` to replace them. [Database Storage](/2/advanced/flex/database-storage#moving-data) explains each step.
+
 ## Make it your own
 
 - Add a `series` directory and a `series` relation on books with `on_delete: nullify`.
