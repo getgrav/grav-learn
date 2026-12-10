@@ -30,9 +30,17 @@ api:
           description: 'Directory or object not found.'
 ---
 
-Keep the returned `ETag` and send it back as an `If-Match` header when updating, so a concurrent change is detected instead of silently overwritten. The ETag is worked out from the object's own data, without `__label` and `__related`, so a related object being renamed never makes a save fail its `If-Match` check.
+Keep the returned `ETag` and send it back as an `If-Match` header when updating, so a concurrent change is detected instead of silently overwritten. The ETag is worked out from the data the caller gets back, without `__label` and `__related`, so a related object being renamed never makes a save fail its `If-Match` check. A stale `If-Match` answers `409`: see [Update Object](#update-object).
 
 The reserved `__meta` object is read-only information for Admin2 (the object's type, key, storage key and, when known, its storage folder). It is never saved: create and update strip it from the request body.
+
+## Fields the caller may not read
+
+The object comes back without the fields the caller may not read: password fields, account credentials (`password`, `hashed_password`, `twofa_secret`, `reset` and `activation_token`) and any field whose `security@` rule the caller fails, wherever it sits in a nested value. A super admin passes `security@: admin.super`, but a password field is never returned to anyone. When the directory's blueprint can't be checked, only its list columns come back.
+
+The ETag follows what the caller sees. It is a hash of the data in the answer, so a field the caller can't read changes nothing about it, and it can't be used to guess such a field one try at a time. A change to a hidden field is no conflict either: [Update Object](#update-object) writes only the fields it is sent, so saving what this endpoint returned leaves the fields it left out as they are. Create and update answer with the same view, and the same applies to the entries of the [trash](#get-trash-entry).
+
+Flex Objects 2.0.0 and later.
 
 ## Labels and related objects
 

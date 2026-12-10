@@ -21,8 +21,12 @@ api:
           type: object
           required: false
           description: 'Required for `update`: the field values to merge into every object.'
+        - name: permanent
+          type: boolean
+          required: false
+          description: 'For `delete`: `true` skips the trash and deletes for good. Only the JSON value `true` counts. Without it, a directory with `trash` on moves each object to the trash (Flex Objects 2.0.0 and later).'
     request_example: '{"action": "delete", "keys": ["asimov", "tolkien", "nope"]}'
-    response_example: '{"data": {"results": [{"key": "asimov", "ok": true}, {"key": "tolkien", "ok": false, "error": "J. R. R. Tolkien can''t be deleted while other items point to it.", "code": "flex_restricted", "blockers": [{"relation": "books", "type": "books", "field": "author", "title": "Books", "count": 2, "items": [{"key": "fellowship", "label": "The Fellowship of the Ring"}, {"key": "hobbit", "label": "The Hobbit"}]}]}, {"key": "nope", "ok": false, "error": "Object ''nope'' not found in ''authors''."}], "ok": 1, "failed": 2}}'
+    response_example: '{"data": {"results": [{"key": "asimov", "ok": true, "trash": "9d3c5e72-1f48-4b06-a7d9-2e6b8f0c4a31"}, {"key": "tolkien", "ok": false, "error": "J. R. R. Tolkien can''t be deleted while other items point to it.", "code": "flex_restricted", "blockers": [{"relation": "books", "type": "books", "field": "author", "title": "Books", "count": 2, "items": [{"key": "fellowship", "label": "The Fellowship of the Ring"}, {"key": "hobbit", "label": "The Hobbit"}]}]}, {"key": "nope", "ok": false, "error": "Object ''nope'' not found in ''authors''."}], "ok": 1, "failed": 2}}'
     response_codes:
         - code: '200'
           description: 'The request was handled. Check `results`: `ok` and `failed` count the keys that succeeded and failed.'
@@ -63,5 +67,11 @@ Each key is checked the way a single [Delete Object](#delete-object) is. A key t
 ```
 
 The same events a single save or delete fires are fired for every key that succeeds. The `X-Invalidates` header names the list and each changed key; for more than 20 keys it names only the list and the action, so proxies don't reject a long header.
+
+With `trash` on for the directory, each key that went to the trash has `trash`, the id of the entry that restores that delete and what it cascaded to. A key whose own object did not go to the trash has none (a delete in a directory without a trash, `permanent`, or an object whose cascade only reached other directories' trash). Send `"permanent": true` with `delete` to skip the trash for the whole request. See [Delete Object](#the-trash) and [Restore Trash Entry](#restore-trash-entry).
+
+```json
+{"data": {"results": [{"key": "fantasy", "ok": true, "trash": "6a9d3f12-c5b8-4e07-9d41-3b7e0a8c5f26"}, {"key": "crime", "ok": true, "trash": "0c71e4a9-5d2b-4f83-b19e-7a3d6c8e2f05"}], "ok": 2, "failed": 0}}
+```
 
 Flex Objects 2.0.0 and later.

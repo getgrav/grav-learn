@@ -27,7 +27,7 @@ api:
         - code: '409'
           description: 'The supplied `If-Match` ETag is stale; the object changed since you fetched it.'
         - code: '422'
-          description: 'Validation error, including a relation key that does not exist.'
+          description: 'Validation error, including a relation key that does not exist. `detail` and `errors` are plain text: `errors` lists the failed fields as `field` and `message`.'
 ---
 
 This is a partial update: fields you omit are left untouched. Use `PATCH`, not `POST` (posting to an object URL is not allowed). Send the `ETag` from [Get Object](#get-object) as `If-Match` to refuse the save when the object changed since you fetched it.
@@ -42,7 +42,13 @@ Relation fields follow the same rules as on [Create Object](#create-object): eve
 {
   "status": 422,
   "title": "Unprocessable Entity",
-  "detail": "Failed to update object: <b>Validation failed:</b> <br/>Invalid input in &quot;Author&quot;"
+  "detail": "Failed to update object: Validation failed: Invalid input in \"Author\"",
+  "errors": [
+    {
+      "field": "author",
+      "message": "Invalid input in \"Author\""
+    }
+  ]
 }
 ```
 
@@ -53,5 +59,23 @@ Relation fields follow the same rules as on [Create Object](#create-object): eve
   "detail": "Changing 'author' needs permission to list 'authors'."
 }
 ```
+
+## Conflicts and what the caller sees
+
+The `ETag` is a hash of the object as the caller may read it, so fields the caller can't read (see [Get Object](#fields-the-caller-may-not-read)) are left out of the answer and don't count for the ETag. If `If-Match` no longer matches, nothing is saved and the answer is `409`:
+
+```json
+{
+  "status": 409,
+  "title": "Conflict",
+  "detail": "The resource has been modified since you last retrieved it. Please fetch the latest version and try again."
+}
+```
+
+Only a change to a field the caller can read makes an ETag stale. The update writes only the fields it is sent, so saving what Get Object returned leaves a hidden field as it was, and a change someone else made to it is not a conflict.
+
+## The key
+
+A `key` in the body is handled as on [Create Object](#choosing-the-key): it is dropped, and not saved as a stray field, unless the directory's storage takes its keys from a field named `key` or its blueprint declares a `key` field.
 
 Flex Objects 2.0.0 and later.

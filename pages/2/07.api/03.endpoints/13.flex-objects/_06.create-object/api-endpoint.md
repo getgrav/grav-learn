@@ -27,20 +27,32 @@ api:
         - code: '404'
           description: 'Directory type not found or not enabled.'
         - code: '422'
-          description: 'Validation error (the object could not be created from the supplied data), including a relation key that does not exist.'
+          description: 'Validation error (the object could not be created from the supplied data), including a relation key that does not exist and a key that is already in use. `errors` lists the failed fields as `field` and `message`.'
 ---
 
 Post to the collection address (no key segment). To attach files to the object afterwards, use the **Upload Object Media** endpoint below with the key returned here. To add files while the object is still being created, see [Create from a draft](#create-from-a-draft).
 
-The body is validated against the directory's blueprint. A failed validation answers `422`, and the message names the field by its label. The messages carry a little HTML markup (`<b>`, `<br/>`) for the classic admin, so strip it before showing them.
+The body is validated against the directory's blueprint. A failed validation answers `422`. The `detail` is plain text that names each field by its label, and `errors` lists one entry per failed field with the field's key in `field` and a plain-text `message`, so a client can mark the field. There is no HTML markup in either.
 
 ```json
 {
   "status": 422,
   "title": "Unprocessable Entity",
-  "detail": "Failed to create object: <b>Validation failed:</b> <br/>Invalid input in &quot;Author&quot;"
+  "detail": "Failed to create object: Validation failed: Invalid input in \"Author\"",
+  "errors": [
+    {
+      "field": "author",
+      "message": "Invalid input in \"Author\""
+    }
+  ]
 }
 ```
+
+The answer carries the object as the caller may read it: fields the caller may not read are left out, as [Get Object](#fields-the-caller-may-not-read) describes.
+
+## Choosing the key
+
+The storage gives the object its key: a generated id, or the value of the field the directory's storage takes its keys from (the `slug` of a directory whose storage option `key` is `slug`). A `key` in the body is honoured only when the directory's storage takes its keys from a field named `key` (`data.storage.options.key: key`) or its blueprint declares a field named `key`. Anywhere else it is dropped, never saved as a stray field, and the response and the `Location` header carry the key the storage chose. In a directory that takes its key from a field, a create whose key is already in use is refused with `422` instead of replacing the first object.
 
 ## Relations
 
