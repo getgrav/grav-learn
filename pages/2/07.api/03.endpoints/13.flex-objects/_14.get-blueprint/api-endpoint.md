@@ -23,4 +23,4 @@ api:
           description: 'Directory not found or not enabled.'
 ---
 
-This is the form definition (fields, types, labels, validation), not object data. It is what Admin Next requests to build the editor for a Flex object. Use [Get Object](#get-object) for a record's values.
+This is the form definition (fields, types, labels, validation), not object data. It is what Admin2 requests to build the editor for a Flex object. Use [Get Object](#get-object) for a record's values.
