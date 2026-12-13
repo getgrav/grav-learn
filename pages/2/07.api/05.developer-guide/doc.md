@@ -127,7 +127,7 @@ Before Admin2 executes your field script, it sets a small set of globals on `win
 | `window.__GRAV_API_SERVER_URL` | Base URL of the Grav site (e.g. `https://my-site.example`). |
 | `window.__GRAV_API_PREFIX` | API prefix (default `/api/v1`). |
 | `window.__GRAV_API_TOKEN` | JWT access token already obtained by Admin2, ready to send as `X-API-Token`. |
-| `window.__GRAV_API` | Admin2's own API client: `get(path, params)`, `post`, `patch`, `put`, `delete(path, body)`. Prefer it to your own `fetch()` (see [Accessing the API](#accessing-the-api)). |
+| `window.__GRAV_API` | Admin2's own API client: `get(path, params)`, `post`, `patch`, `put`, `delete(path, body)` and `upload(path, file, options)`. Prefer it to your own `fetch()` (see [Accessing the API](#accessing-the-api)). |
 | `window.__GRAV_DIALOGS` | Admin2's dialog helper: `confirm()` for yes/no, plus `form()` and `open()` for richer modals (see [Modals and Overlays](#modals-and-overlays)). Use it instead of native `confirm()`/`alert()`/`prompt()`. |
 | `window.__GRAV_ADMIN_BASE` | Base path of Admin2, useful for building internal links. |
 | `window.__GRAV_NAVIGATE` | Function for SPA navigation (falls back to `window.location.href` if absent). |
@@ -135,7 +135,7 @@ Before Admin2 executes your field script, it sets a small set of globals on `win
 | `window.__GRAV_CONTENT_LANG` | The active content language. |
 
 > [!NOTE]
-> There is **no** `window.__GRAV_ENVIRONMENT` global for field components. Admin2 manages the active environment through its own authenticated session, so you do not need to send an `X-Grav-Environment` header from a field. If you have seen that header in older field code, it was a no-op.
+> `window.__GRAV_ENVIRONMENT` holds the environment picked in Admin2. `window.__GRAV_API` sends it for you; only a call you make with your own `fetch()` needs to send it as the `X-Grav-Environment` header, and only when your endpoint reads environment-specific config.
 
 ### Accessing the API
 
@@ -155,6 +155,17 @@ try {
 ```
 
 The call gets everything Admin2's own calls get: a fresh token (the one in `__GRAV_API_TOKEN` expires after an hour), the re-login prompt when the session has run out, the environment picker's selection, the retry for hosts that reject `PATCH`/`PUT`/`DELETE`, and the `X-Invalidates` response header. That last one means an endpoint that answers with `$this->respondWithInvalidation($data, ['flex-objects:' . $type . ':update:' . $key])` refreshes the edit screen showing that record in place, with no page reload. If the form has unsaved changes it is left alone and the "changed elsewhere" notice shows instead, the same as when someone else saves the record. The tags each screen listens for are `pages:update:<route>`, `config:update:<scope>`, `plugins:update:<slug>`, `users:update:<username>` and `flex-objects:<type>:update:<key>`.
+
+To upload a file, use `upload(path, file, options)` (Admin2 `2.2.34` or later). It sends a multipart `POST` with the file as `file` (or `options.fieldName`) and any extra `options.fields`, and gets the same token, environment and re-login handling as the other methods. Don't set a `Content-Type` yourself. You can also pass a `FormData` you built, to `upload()` or to `post()`:
+
+```javascript
+const input = this.querySelector('input[type=file]');
+const result = await window.__GRAV_API.upload('/my-plugin/import', input.files[0], {
+  fields: { mode: 'dry-run' },
+});
+```
+
+On the PHP side, `$request->getUploadedFiles()['file']` in your `AbstractApiController` gives you a PSR-7 `UploadedFile`: check `getError() === UPLOAD_ERR_OK`, `moveTo()` it into `tmp://`, and delete it when you're done. `upload_max_filesize` and `post_max_size` still apply, and a request over `post_max_size` arrives with no files and no fields. For a ZIP, check every entry name for `../` and absolute paths before extracting, and limit the total uncompressed size.
 
 If you need the raw `Response` (a file download, a streamed body), the injected globals let you call `fetch()` yourself:
 
