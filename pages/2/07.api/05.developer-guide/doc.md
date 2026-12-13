@@ -864,8 +864,9 @@ Beyond full plugin pages and custom fields, Admin2 has several smaller extension
 | Custom report | `GET /reports` | `onApiGenerateReports` | `admin-next/reports/{reportId}.js` | `GET /gpm/plugins/{slug}/report-script/{reportId}` |
 | Dashboard widget | `GET /dashboard/widgets` | `onApiDashboardWidgets` | the plugin's own script, named by the widget's `scriptUrl` | the plugin's own route |
 | Markdown editor button | `GET /editor/toolbar-buttons` | `onApiMarkdownEditorButtons` | — | — |
+| Markdown editor highlight | `GET /editor/decorations` | `onApiMarkdownEditorDecorations` | — | — |
 
-The current authenticated user is passed in the event data for every one of these except `onApiGenerateReports`. Use it to skip registrations when the user doesn't have the permissions required to use that feature. Sidebar items, menubar items, floating widgets, context panels and editor buttons can also declare `authorize` (a permission string, or an array for an any-of test), and dashboard widgets can declare it as a single permission string: the API drops entries the user isn't authorized for and strips `authorize` before the response goes out. Settings panels and reports have no `authorize` check, so gate those in your listener.
+The current authenticated user is passed in the event data for every one of these except `onApiGenerateReports`. Use it to skip registrations when the user doesn't have the permissions required to use that feature. Sidebar items, menubar items, floating widgets, context panels, editor buttons and editor highlights can also declare `authorize` (a permission string, or an array for an any-of test), and dashboard widgets can declare it as a single permission string: the API drops entries the user isn't authorized for and strips `authorize` before the response goes out. Settings panels and reports have no `authorize` check, so gate those in your listener.
 
 The page, widget, panel, modal and report script routes return `404` for a plugin that is disabled, so a disabled plugin's admin pages and UI stop loading. Custom field scripts (`/field/{type}` and `/fields`) are still served for a disabled plugin, because its settings form is edited before it is enabled and can use its own field types. All of these script routes count against the API rate limit like any other request.
 
@@ -1095,6 +1096,26 @@ public function onApiContextPanels(Event $event): void
 ```
 
 `contexts` controls which Admin2 editors show the trigger button. `badgeEndpoint` is polled for a `{count: N}` response to drive a numeric badge on the button. A panel can set `authorize` (a permission string, or an array for an any-of test); the API drops panels the user isn't authorized for, strips `authorize` from the response, and sorts the rest by `priority`, highest first, with ties kept in registration order.
+
+### Markdown Editor Highlights
+
+A plugin can tint its own syntax in Admin2's Markdown editor, such as a theme's shortcode tags, so authors see `[figure]…[/figure]` as tags rather than text. Listen for `onApiMarkdownEditorDecorations` and append entries to `highlights`. Each entry needs an `id` (letters, digits, `-`, `_`, `.` or `:`, unique) and a `pattern`, which is the source of a JavaScript regular expression without delimiters, up to 500 characters. `flags` may hold any of `i`, `m`, `s` and `u` (`g` is always added). `token` picks one of the built-in looks, `tag`, `keyword`, `meta`, `string`, `comment` or `number`, which Admin2 styles for light and dark mode; `class` adds `cm-plugin-<class>` to each match instead, or as well, for you to style with your own CSS. An entry with neither gets `token: tag`, and `authorize` works as it does for editor buttons.
+
+```php
+public function onApiMarkdownEditorDecorations(Event $event): void
+{
+    $highlights = $event['highlights'] ?? [];
+    $highlights[] = [
+        'id'      => 'figure-shortcode',
+        'pattern' => '\[/?figure[^\]]*\]',
+        'flags'   => 'i',
+        'token'   => 'tag',
+    ];
+    $event['highlights'] = $highlights;
+}
+```
+
+The API checks every entry and drops the ones it can't use (logging why at debug level) instead of failing the request, and returns at most 50. Admin2 compiles each pattern in the browser, skips one that doesn't compile with a console warning, and ignores matches of zero length, so a bad pattern never stops the editor from loading. Highlights apply to every Markdown editor in Admin2, including the page editor and `markdown` fields. They are fetched once per session, so reload Admin2 after changing a listener. Prose styling is not something a plugin sets: each user picks **Editor font** (Monospace or Prose) under their Admin2 preferences, and a site default for it sits with the other editor settings in Site Defaults.
 
 ### Custom Reports
 
