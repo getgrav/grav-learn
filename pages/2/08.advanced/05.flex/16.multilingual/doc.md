@@ -294,7 +294,9 @@ The [MCP server](/2/advanced/mcp-server) takes the same `lang` parameter on `fle
 
 ## Permissions
 
-Reading is as before. Writing a translation, and removing one, need the directory's `update` permission. Two permission groups were added for collections that have no permissions of their own, so a custom collection works without you declaring any: `admin.flex-object.<action>` for Admin2 and `api.flex-object.<action>` for the REST API, offered in the permission editor as **Flex Objects** and **Flex Objects API**. They apply to every collection that has no `admin.permissions` and no generated `flex.<type>` group. A collection's own explicit deny still wins. The old `admin.flex-objects` and `api.flex-objects` groups are gone.
+Reading is as before. Writing a translation, and removing one, need the directory's `update` permission.
+
+The generic grants `admin.flex-object.<action>` and `api.flex-object.<action>` reach every collection without permissions of its own and every collection with a generated `flex.<type>` group, and the REST API (and so Admin2) accepts either one. The permission editor offers them as **Flex Objects** and **Flex Objects API**. A collection's own explicit deny still wins, and a collection that declares its own permissions is never reached through them. The old `admin.flex-objects` and `api.flex-objects` groups, which granted nothing, are gone.
 
 ## An example
 
