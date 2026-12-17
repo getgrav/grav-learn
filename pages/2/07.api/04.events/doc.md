@@ -285,6 +285,32 @@ The result is normalized to `{ status, message, url }`. **`url` is validated ser
 
 Item labels for the sidebar, menubar, filter tabs, columns and row actions may be either **plain display text** (`'Active'`) or a **translation key** (`'PLUGIN_MYPLUGIN.ACTIVE'`). When a label looks like a key, the API resolves it server-side against the **signed-in user's Admin Next language** and returns the translated string — so a plugin should register the raw key and **must not** call `Language::translate()` itself. Translating in the plugin uses the site's active *content* language, which produces a mixed-language admin (e.g. a Russian label inside an English UI) when the two differ. Register the key; let the API localize it.
 
+### Contributed translation strings
+
+A plugin whose strings don't live in a language file (labels built from its own blueprints, say) can still list them in Admin2's **Translations** section by listening for `onApiTranslationSources`. Flex Objects 2.1.0 uses it to list every collection's labels under `FLEX_<TYPE>` keys (see [Multilingual Collections](/2/advanced/flex/multilingual)). The event carries one mutable `contributions` list; append an entry to it:
+
+```php
+public function onApiTranslationSources(Event $event): void
+{
+    $list = $event['contributions'] ?? [];
+    $list[] = [
+        'provider' => 'plugin:myplugin',
+        // Changes whenever the strings would change, so the API's cached index is rebuilt.
+        'fingerprint' => md5_file(__DIR__ . '/blueprints/widgets.yaml'),
+        // An array, or a closure the API calls only when its cache is stale.
+        'strings' => static fn (): array => [
+            'en' => ['PLUGIN_MYPLUGIN_WIDGETS.TITLE' => 'Widgets'],
+        ],
+    ];
+    $event['contributions'] = $list;
+}
+```
+
+- **`provider`** must be `plugin:<slug>` for an installed plugin; any other entry is ignored.
+- **`strings`** maps a language code to flat dotted keys in upper case (`FLEX_BOOKS.FIELDS.TITLE.LABEL`). Keys that don't follow that pattern and empty values are dropped.
+- The strings rank exactly like the plugin's own language files: overrides, "Translate missing" and AI translation treat them the same.
+- They never enter `$grav['languages']`, so at runtime the plugin's own fallback text applies until the site saves an override. The plugin is responsible for translating the key and falling back to its own text.
+
 ## Webhook Event Mapping
 
 The outgoing webhook dispatcher listens for a subset of the above events and translates them into webhook events with the following names:
