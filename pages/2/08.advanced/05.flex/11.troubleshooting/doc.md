@@ -47,6 +47,7 @@ The doctor checks:
 - **Storage.** A storage class that doesn't exist or isn't a Flex storage class, storage that can't be opened, and a storage folder the web server can't write to.
 - **Database storage.** For directories on [database storage](/2/advanced/flex/database-storage#the-doctor): a storage type that isn't registered (the directory then falls back to the default file storage), wrong `database` settings, a missing PDO driver, a connection that fails, pending schema steps that `auto_migrate` won't apply, query values still being rebuilt, a `data.ordering` field that isn't an index field, and an info note for a directory with its own object class or more than 5,000 objects still on files.
 - **Trash.** `trash` set on accounts, groups or pages (an error), and an info note with the number of entries and the age of the oldest.
+- **Translations.** A [translatable](/2/advanced/flex/multilingual#the-doctor) field that can't be (an error), a `translate.source` that isn't one of the site's languages (a warning), and info notes for a site with one language, for object classes that can't be translated, for translated values nothing reads any more (with the `translations prune` command to remove them), and for two types whose label keys collide.
 - **Moves.** A warning while writes are frozen by a [storage move](/2/advanced/flex/database-storage#moving-data) that hasn't finished, and an info note about the old data left behind after one that has.
 - **Reserved names.** A directory type named like a word the API and Admin2 use in their own routes (`blueprints`, `builder`, `config`, `drafts`, `new`, `trash`), whose endpoints and screens can't all be reached. Rename the blueprint file, for example to `my-trash`.
 - **Names.** A list column (`admin.list.fields`) or search field (`data.search.fields`) that isn't a field of the blueprint, for directories using the generic object class. The old `admin.views.list` spelling.
@@ -79,8 +80,8 @@ Every non-super-admin API caller needs `api.access`, and then the action (`list`
 
 | Blueprint | Permission checked |
 | :--- | :--- |
-| A short-form blueprint (no `config.admin` and no `config.data.storage` block) | `flex.<type>.<action>`, from a `flex.<type>` group generated for the directory (`crudpl`: create, read, update, delete, publish and list). It is listed under **Flex Directories** in the Admin2 group and user permission editors. The old generic `admin.flex-object.<action>` grant also still works, unless `flex.<type>.<action>` is explicitly denied. |
-| A full blueprint (a `config.admin` or `config.data.storage` block) without `permissions` | The generic `admin.flex-object.<action>`, shared by every directory like this. |
+| A short-form blueprint (no `config.admin` and no `config.data.storage` block) | `flex.<type>.<action>`, from a `flex.<type>` group generated for the directory (`crudpl`: create, read, update, delete, publish and list). It is listed under **Flex Directories** in the Admin2 group and user permission editors. The generic `admin.flex-object.<action>` and `api.flex-object.<action>` grants also work, unless `flex.<type>.<action>` is explicitly denied. |
+| A full blueprint (a `config.admin` or `config.data.storage` block) without `permissions` | The generic `admin.flex-object.<action>` or `api.flex-object.<action>`, shared by every directory like this. They are listed in the permission editors as **Flex Objects** and **Flex Objects API**. The old `admin.flex-objects` and `api.flex-objects` groups no longer exist. |
 | `config.admin.permissions` declared | `<prefix>.<action>` for each declared prefix. Holding the action under any one of them is enough. |
 
 [/div]

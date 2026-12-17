@@ -244,7 +244,7 @@ A **Flex Directory** represents one registered Flex Type. It carries the type's 
 
 ### getTitle()
 
-`getTitle(): string` Get the title of the directory.
+`getTitle(): string` Get the title of the directory, in the active site language: the `FLEX_<TYPE>.TITLE` translation when the site has one, otherwise the blueprint's `title`. See [Multilingual Collections](/2/advanced/flex/multilingual#translating-labels).
 
 Returns:
 - `string` Title
@@ -272,7 +272,7 @@ if ($directory) {
 
 ### getDescription()
 
-`getDescription(): string` Get the description of the directory.
+`getDescription(): string` Get the description of the directory, in the active site language, the same way as `getTitle()`.
 
 Returns:
 - `string` Description
@@ -435,6 +435,58 @@ if ($directory) {
 }
 [/codesh]
 [/codesh-group]
+
+### isTranslatable()
+
+`isTranslatable(): bool` Whether the objects of this directory hold translated content: at least one field has `translate: true` and the site has more than one language.
+
+[codesh-group]
+[codesh=twig title="Twig"]
+{% set directory = grav.get('flex').directory('books') %}
+
+{% if directory.translatable %}
+  <p>Showing {{ directory.contentLanguage|e }}</p>
+{% endif %}
+[/codesh]
+[codesh=php title="PHP"]
+use Grav\Common\Grav;
+
+$directory = Grav::instance()->get('flex')->getDirectory('books');
+if ($directory && $directory->isTranslatable()) {
+
+    /** @var string $language */
+    $language = $directory->getContentLanguage();
+
+}
+[/codesh]
+[/codesh-group]
+
+### getContentLanguage()
+
+`getContentLanguage(): string` The language the objects of this directory load in. It is an empty string when the directory isn't translatable. Otherwise it is the language set with `setContentLanguage()`, else the active site language on a frontend request, else the source language. Admin, API and CLI requests load the source language unless your code asks for another one.
+
+### setContentLanguage()
+
+`setContentLanguage( lang ): void` Load objects in a language from now on. Pass `null` to decide per request again. Collections, filters, searches and sorting on the loaded objects use that language's values, and an unsupported language loads the source language. To change the language for a moment only, use `withContentLanguage()`.
+
+### withContentLanguage()
+
+`withContentLanguage( lang, callback )` Run a callback with objects loading in a language, then go back to the language that was set before. It returns what the callback returns, and the callback receives the directory.
+
+[codesh=php]
+use Grav\Common\Grav;
+
+$directory = Grav::instance()->get('flex')->getDirectory('books');
+
+$titles = $directory->withContentLanguage('fr', static function ($directory) {
+    $titles = [];
+    foreach ($directory->getCollection() as $book) {
+        $titles[] = $book->title;
+    }
+
+    return $titles;
+});
+[/codesh]
 
 The directory also exposes a handful of introspection helpers you will occasionally reach for from PHP: `getFlexType()` (the directory name), `getObjectClass()` and `getCollectionClass()` (the classes configured under `config.data`), `getConfig()` (the resolved blueprint config), and `getBlueprint()` (the directory's blueprint). These are most useful when you are writing your own object or collection classes.
 
@@ -1348,3 +1400,50 @@ if ($author) {
 [/codesh-group]
 
 Beyond these, objects expose persistence and form helpers that you will use when writing data: `getFlexKey()` and `getStorageKey()` (unique identifiers), `getTimestamp()`, `exists()`, `update( data, files )`, `create( [key] )`, `createCopy( [key] )`, `save()`, `delete()`, `getBlueprint()`, and `getForm()`. Saving and deleting fire the `onFlexObjectAfterSave` and `onFlexObjectAfterDelete` events, so plugins can react to writes. `delete()` also follows the `on_delete` rule of every relation pointing at the object: it throws a `FlexRestrictException` (code 409) before writing anything when a `restrict` relation blocks it or when it would change more than 500 other objects, and otherwise clears or deletes the objects pointing at it first. See [Extending Flex in PHP](/2/advanced/flex/php-and-events#deleting-objects-that-others-point-at) for the delete plan and the event order, and the [Flex REST API](/2/api/endpoints/flex-objects) for how the API reports these.
+
+### Translated objects
+
+A [multilingual](/2/advanced/flex/multilingual) directory's objects have a few more methods. A language code is a code such as `fr`, and `null` means the active site language. A directory that isn't translatable gives empty answers: `getLanguage()` is an empty string, and `getLanguages()` and `getTranslationStatus()` are empty arrays.
+
+[div class="table-keycol"]
+
+| Method | What it does |
+| :--- | :--- |
+| `hasTranslation( [lang, fallback] ): bool` | Whether the object has values of its own in the language. |
+| `getTranslation( [lang, fallback] )` | The object as it reads in the language. With `fallback` set to `false` it returns `null` when the language has no values of its own. For the source language it returns the base object. |
+| `withLanguage( lang )` | The object as a translated instance of the language, always. |
+| `getLanguage(): string` | The language this instance shows. |
+| `getLanguages(): array` | The source language, then each supported language that has values of its own. |
+| `getTranslationStatus( [fields] ): array` | `complete`, `partial` or `missing` for each supported language other than the source. |
+| `removeTranslation( lang ): bool` | Remove every value stored for the language and save. Throws `InvalidArgumentException` for the source language. |
+
+[/div]
+
+[codesh-group]
+[codesh=twig title="Twig"]
+{% set book = grav.get('flex').object('the-hobbit', 'books') %}
+
+{% if book.hasTranslation('fr') %}
+  <p>{{ book.getTranslation('fr').title|e }}</p>
+{% endif %}
+
+<p>{{ book.languages|join(', ') }}</p>
+[/codesh]
+[codesh=php title="PHP"]
+use Grav\Common\Grav;
+
+$book = Grav::instance()->get('flex')->getObject('the-hobbit', 'books');
+if ($book) {
+
+    $fr = $book->getTranslation('fr');
+    $fr->update(['title' => 'Le Hobbit']);
+    $fr->save();
+
+    /** @var array<string,string> $status */
+    $status = $book->getTranslationStatus(); // ['fr' => 'partial', 'de' => 'missing']
+
+}
+[/codesh]
+[/codesh-group]
+
+Saving a translated instance writes only the translatable fields that changed, and ignores the shared ones. `delete()` on a translated instance throws, because it would remove the object in every language, so call `removeTranslation()` to remove one language or `delete()` on the base object to remove the item.

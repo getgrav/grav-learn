@@ -12,6 +12,8 @@ Flex Objects 2.0 makes custom data much quicker to set up and lets directories p
 
 Flex Objects 2.0.0 needs **Grav 2.2.43** or later, **PHP 8.3** or later, the **API** plugin 1.1.37 or later and, where Admin2 is installed, **Admin2 2.2.32** or later. Grav 1.7 sites and the classic admin stay on the 1.4.x line.
 
+Flex Objects 2.1.0 adds [multilingual collections](#multiple-languages) and needs **Grav 2.2.47** or later, with **API 1.1.42** and **Admin2 2.2.37** for the REST and Admin2 parts.
+
 > [!TIP]
 > The fastest way to see it all working is to download one of the [worked examples](/2/advanced/flex/examples). Each one is a zip you copy into a site's `user` folder.
 
@@ -140,6 +142,22 @@ With `trash: true` in a blueprint, a deleted object is kept for 30 days instead 
 ## Collection Builder
 
 Super admins can create a directory and edit its fields in Admin2, without writing YAML. The builder shows a review of the exact change before it writes the blueprint, keeps the last 20 versions of the file, and refuses blueprints it can't edit safely rather than rewriting them. See [Collection Builder](/2/advanced/flex/collection-builder).
+
+## Multiple languages
+
+Flex Objects 2.1.0 makes a collection multilingual in two parts. The labels of a collection (its title, field labels, help texts, placeholders and option names) translate through language keys that Flex derives from the blueprint, such as `FLEX_BOOKS.FIELDS.TITLE.LABEL`, and the Translations section of Admin2 lists them under **Flex Objects**. The values of chosen fields translate too:
+
+[codesh=yaml]
+translate:
+  source: en
+form:
+  fields:
+    title:
+      type: text
+      translate: true
+[/codesh]
+
+The French title is stored with the object, so `/fr/library` shows it, with a fallback to the source language for items that aren't translated yet. Admin2 gets a language switcher in the editor and the list, a Languages column and an **Untranslated in** filter. The REST API takes `lang` and `untranslated`, `DELETE /flex-objects/{type}/{key}/translations/{lang}` removes a translation, and the CLI has `translations status` and `translations prune`. Database storage keeps one value per language. This release also adds the `admin.flex-object` and `api.flex-object` permission groups for collections without permissions of their own. See [Multilingual Collections](/2/advanced/flex/multilingual).
 
 ## Upgrading
 

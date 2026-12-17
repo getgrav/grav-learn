@@ -59,7 +59,7 @@ The doctor reports anything Grav can't make sense of, such as a list column that
 
 ## Field hints
 
-Hints are extra keys on a field in `form.fields`. They only affect the directory's list, search and filters; the edit form ignores them.
+Hints are extra keys on a field in `form.fields`. They affect the directory's list, search and filters, and `translate` decides which values are kept per language. The edit form ignores the others.
 
 [div class="table-keycol"]
 
@@ -71,10 +71,11 @@ Hints are extra keys on a field in `form.fields`. They only affect the directory
 | `search` | `true` | The list's search box looks in this field. |
 | `filter` | `false` | Don't offer a filter for this field, and don't let the list be sorted by it unless it is a column. |
 | `index` | `true` | Keep the field's value in the directory index, so filtering and sorting on it don't load every object. Relation fields are always indexed. |
+| `translate` | `true` | Keep one value of the field per language. Needs a site with more than one language, and can't be combined with `index`. See [Multilingual Collections](/2/advanced/flex/multilingual). |
 
 [/div]
 
-A field without hints is still stored, edited and returned by the API. Hints only decide what the list offers.
+A field without hints is still stored, edited and returned by the API. Apart from `translate`, hints only decide what the list offers.
 
 ### What Grav fills in
 
@@ -125,6 +126,7 @@ File and media fields, `markdown`, `editor`, `list`, `array` and password fields
 | `icon` | `users` | A [Font Awesome](https://fontawesome.com/search?ic=free) icon name for the sidebar and Collections page, with or without the `fa-` prefix. |
 | `label` | `'{{ object.last_name }}, {{ object.first_name }}'` | How one object is named: the edit screen heading, and the name shown wherever another directory points at it. Only `{{ object.<field> }}` placeholders are filled in, optionally with a fallback (`{{ object.name ?? 'New person' }}`). |
 | `export` | `true` | Offer CSV, JSON and YAML downloads in Admin2 and through the API. |
+| `translate` | `source: en` | The language the stored data is written in, for fields marked `translate: true`. Defaults to the site's default language. |
 
 [/div]
 
@@ -306,7 +308,7 @@ form:
 You can mix the two. A blueprint with a `config.admin.list.options` block and hints on its fields gets its columns from the hints and its page size from the block.
 
 > [!WARNING]
-> A blueprint that has a `config.admin` block keeps exactly the permissions it declares and gets no `flex.<type>` group. If it declares none, only super admins and accounts holding the generic `admin.flex-object.*` permissions can use it. Declare a `permissions` block, as above, or leave `config.admin` out. See [Permissions](/2/advanced/flex/custom-types/blueprint-reference#permissions).
+> A blueprint that has a `config.admin` block keeps exactly the permissions it declares and gets no `flex.<type>` group. If it declares none, only super admins and accounts holding the generic `admin.flex-object.*` or `api.flex-object.*` permissions can use it. Declare a `permissions` block, as above, or leave `config.admin` out. See [Permissions](/2/advanced/flex/custom-types/blueprint-reference#permissions).
 
 ## Blueprint anatomy
 

@@ -162,6 +162,8 @@ config:
     ordering: {}
     # Search options
     search: {}
+    # Translation options (Flex Objects 2.1.0)
+    translate: {}
 [/codesh]
 
 ### Object, collection, and index classes
@@ -336,6 +338,31 @@ Search returns 0 when a field does not match, and a weight between 0 and 1 when 
 
 > [!NOTE]
 > Search does not currently support different weights or strategies per field; the weights apply to every field in the `fields` list.
+
+### Translate
+The `translate` section names the language a collection's data is written in. It is the same as the blueprint's top-level `translate:` key, and when both are set the one in `config.data` wins, so you can change it in `user/config/flex/<type>.yaml` for a directory whose blueprint you don't own.
+
+[codesh=yaml]
+translate:
+  source: en
+
+form:
+  fields:
+    title:
+      type: text
+      translate: true
+[/codesh]
+
+[div class="table-keycol"]
+
+| Key | Where | Description |
+| :--- | :--- | :--- |
+| `translate.source` | Top level, or `config.data.translate.source` | The language the stored data is written in. Defaults to the site's default language. The doctor warns when it isn't one of `system.languages.supported`. |
+| `translate: true` | On a field | The field holds one value per language. The other fields are shared. |
+
+[/div]
+
+A directory is translatable when at least one field has `translate: true` and the site has more than one language. These fields can't be translatable, and the doctor reports an error for each: `relation`, `password`, `2fa_secret`, `file`, `media`, `pagemedia` and `permissions` fields, fields with `index: true`, the key field, and a field named `_translations`. Accounts, groups and pages are never translatable this way. The labels of the blueprint translate through derived language keys, with nothing added to the blueprint. See [Multilingual Collections](/2/advanced/flex/multilingual).
 
 ## Config: Admin
 The `admin` section drives the **Admin2** UI (the SvelteKit single page application) and the REST API that backs it. The classic Vue admin was removed in flex-objects v1.4.2, so the keys documented here are consumed by the API plugin (chiefly `GET /flex-objects/{type}`) and rendered by Admin2, not by any server-rendered Twig view.
@@ -542,7 +569,7 @@ editors:
         update: true
 [/codesh]
 
-Accounts holding the generic `admin.flex-object.<action>` permissions keep their access to these directories too, unless the `flex.<type>` permission is explicitly denied for them.
+Accounts holding the generic `admin.flex-object.<action>` or `api.flex-object.<action>` permissions keep their access to these directories too, unless the `flex.<type>` permission is explicitly denied for them. Both groups are declared by Flex Objects 2.1.0 and offered in the permission editor as **Flex Objects** and **Flex Objects API**. The older `admin.flex-objects` and `api.flex-objects` groups no longer exist.
 
 ### Declared permissions
 
@@ -569,7 +596,7 @@ The `type` shorthand expands to a set of actions: `crudl` gives create, read, up
 ### A `config.admin` block without permissions
 
 > [!WARNING]
-> A blueprint that has a `config.admin` block but no `permissions` in it is closed to everyone except super admins and accounts holding the generic `admin.flex-object.<action>` permissions. This has been the rule since flex-objects 1.4.3 (security fix GHSA-23vq-365v-qcmh). If your directory returns 403 for editors but works for you, this is almost always the reason. Either add a `permissions` block as shown above, or remove `config.admin` and use field hints instead, so the directory gets its own `flex.<type>` group.
+> A blueprint that has a `config.admin` block but no `permissions` in it is closed to everyone except super admins and accounts holding the generic `admin.flex-object.<action>` or `api.flex-object.<action>` permissions. This has been the rule since flex-objects 1.4.3 (security fix GHSA-23vq-365v-qcmh). If your directory returns 403 for editors but works for you, this is almost always the reason. Either add a `permissions` block as shown above, or remove `config.admin` and use field hints instead, so the directory gets its own `flex.<type>` group.
 
 ### Super admins
 

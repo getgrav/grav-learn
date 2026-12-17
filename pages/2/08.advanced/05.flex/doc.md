@@ -104,7 +104,7 @@ Flex is powerful, but it is not the right tool for every job. Keep these constra
 
 * Flex is **index-based**, so it is not ideal for very high-write datasets that are constantly being updated. For a record that changes many times per second, a purpose-built database is a better fit.
 * Customizing behavior **beyond what a blueprint can express** (custom queries, computed properties, bespoke storage, non-trivial validation) requires writing PHP classes. See [Extending Flex in PHP](/2/advanced/flex/php-and-events).
-* **Multi-language** support is strongest for **Pages**. Custom types can store translated fields, but full parity with Grav's page-level multi-language handling is not there yet.
+* **Multi-language** works for custom types, but not for **Accounts**, **Groups** or **Pages**, which keep their own storage and handling. Fields marked `translate: true` store one value per language, and labels translate through language files. Relations, files and media fields, and fields with `index: true`, stay shared. See [Multilingual Collections](/2/advanced/flex/multilingual).
 
 None of these should stop you from building most data-driven features with Flex. They are simply the edges to be aware of before you commit a design.
 
@@ -118,6 +118,7 @@ None of these should stop you from building most data-driven features with Flex.
 * [Database Storage](/2/advanced/flex/database-storage) - keep a large directory in SQLite, MySQL, MariaDB or PostgreSQL, and move it between files and a database.
 * [Trash](/2/advanced/flex/trash) - keep deleted objects for a while, and restore them with the objects that went with them.
 * [Collection Builder](/2/advanced/flex/collection-builder) - create a directory and edit its fields in Admin2, without writing YAML.
+* [Multilingual Collections](/2/advanced/flex/multilingual) - translate a directory's labels and the values of chosen fields, per language.
 * [Displaying Flex Content](/2/advanced/flex/frontend) - the `[flex-objects]` shortcode, the flex-objects page type, and Twig rendering.
 * [Managing Flex in Admin2](/2/advanced/flex/administration) - the Collections page, lists, filters, bulk actions, export and the editor.
 * [Worked Examples](/2/advanced/flex/examples) - downloadable team, library and events examples.

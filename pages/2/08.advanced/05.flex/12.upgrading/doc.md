@@ -16,11 +16,11 @@ Flex Objects 2 is built so existing directories keep working: full blueprints, s
 
 | Package | Version |
 | :--- | :--- |
-| Grav | 2.2.43 or later |
+| Grav | 2.2.43 or later, **2.2.47** for Flex Objects 2.1.0 |
 | PHP | 8.3 or later |
-| API plugin | 1.1.37 or later |
-| Admin2 | 2.2.32 or later, when Admin2 is installed (GPM updates it; it isn't installed for you) |
-| Flex Objects | 2.0.0 |
+| API plugin | 1.1.37 or later, 1.1.42 for the translation parts of the REST API |
+| Admin2 | 2.2.32 or later, when Admin2 is installed (GPM updates it; it isn't installed for you). 2.2.37 for the translation screens |
+| Flex Objects | 2.0.0, or 2.1.0 for [multilingual collections](/2/advanced/flex/multilingual) |
 
 [/div]
 
@@ -49,6 +49,7 @@ The doctor checks every enabled directory. Fix anything it reports as an error b
 ## What behaves differently
 
 - **Short-form blueprints get a `flex.<type>` permission group.** A blueprint counts as short form when it has neither a `config.admin` nor a `config.data.storage` block. Accounts that reached it through the generic `admin.flex-object.<action>` permissions keep their access unless you explicitly deny the new group. Grant the new group to your editors going forward. Full blueprints (with either block) keep the permissions they had, so updating Grav before Flex Objects changes nothing for them.
+- **Collections without permissions of their own use `admin.flex-object.<action>` and `api.flex-object.<action>`.** Flex Objects 2.1.0 declares both groups, shown in Admin2's permission editor as **Flex Objects** and **Flex Objects API**, and they reach every collection that has no `admin.permissions` and no generated `flex.<type>` group. A collection's own explicit deny still wins. The older `admin.flex-objects` and `api.flex-objects` groups are gone, so grant the new ones to anyone who relied on them.
 - **Filters, sorting and `fields=` only accept fields the caller may use.** Password, 2FA and `security@` fields are never filterable, sortable or returned as columns, and fields that aren't list columns need `read` permission. An API client that sorted by such a field now gets the default order.
 - **Exports leave out password, 2FA and `security@` fields**, and exports follow the current list view (search, filters, sort).
 - **The sidebar badge counts from the index**, so it includes unpublished objects, matching the Collections page and the `/count` endpoint.

@@ -152,6 +152,14 @@ Until a field is complete it isn't used, so a filter or sort on it is answered t
 
 `db status` also lists each database directory with its object count, its query fields, its index fields and the fields still being rebuilt.
 
+## Translations
+
+A directory with [translatable fields](/2/advanced/flex/multilingual) keeps those values once per language. For each translatable field that is listed, searched, filtered or related, `<prefix>values` holds the source language's rows and one more set of rows for every other language, with the fallback already applied, so a French list is complete even where an item has no French title yet. Searching, filtering and sorting on `/fr` then run in the database on the French values. The full translations stay in the object's own JSON, under `_translations`.
+
+Flex Objects 2.1.0 added a `lang` column to the `values` table, and the schema step `0002_flex_values_lang` rebuilds that table. It touches no object, because the table only holds copies made for queries. Until the values are written again, queries are answered the slower way and give the right result. The next requests fill them in, or you can run `bin/plugin flex-objects db reindex` to do it at once. On SQLite the step runs by itself. On MySQL, MariaDB and PostgreSQL run `bin/plugin flex-objects db migrate` first, unless `auto_migrate` is `auto`.
+
+The values follow the site's languages. Adding a language, changing a fallback or marking another field translatable rebuilds only the values that depend on it. The `untranslated` filter of the lists and the REST API is answered from an extra value that records the languages an object is complete in.
+
 ## The doctor
 
 `bin/plugin flex-objects doctor` checks database directories without opening a database for directories that don't use one. It never prints the user name or password.

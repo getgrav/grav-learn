@@ -456,11 +456,15 @@ bin/plugin flex-objects migrate-storage books --to=database --switch
 bin/plugin flex-objects trash list books
 bin/plugin flex-objects trash restore books <id>
 bin/plugin flex-objects trash purge books --all
+
+# Translated content: how complete each language is, and removing values nothing reads
+bin/plugin flex-objects translations status books
+bin/plugin flex-objects translations prune books --dry-run
 [/codesh]
 
 `new <type>` never overwrites an existing file. `--storage` is `json` (the default, one JSON file), `yaml` (one YAML file) or `folder` (a folder per object, which can hold media), and `--enable` adds the blueprint to the plugin's directory list. The [Quick Start](/2/advanced/flex/quickstart) walks through it. `doctor` is covered in [Troubleshooting](/2/advanced/flex/troubleshooting).
 
-`db` and `migrate-storage` are explained on [Database Storage](/2/advanced/flex/database-storage), and `trash` on [Trash](/2/advanced/flex/trash). The trash is built on the same `onFlexDeletePlan` event described above: it reads the finished plan to record what a delete removed and cleared.
+`db` and `migrate-storage` are explained on [Database Storage](/2/advanced/flex/database-storage), `trash` on [Trash](/2/advanced/flex/trash), and `translations` on [Multilingual Collections](/2/advanced/flex/multilingual#from-the-command-line). The trash is built on the same `onFlexDeletePlan` event described above: it reads the finished plan to record what a delete removed and cleared.
 
 ### Converting stored data
 

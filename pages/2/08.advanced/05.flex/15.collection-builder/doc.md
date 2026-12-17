@@ -56,6 +56,12 @@ A **relation** field also has the collection it points at, whether it holds seve
 
 Drag a field by its handle to reorder, or focus the handle and press Alt with the arrow keys. A field's name can't change once the collection is saved, because stored values stay under it. To rename, remove the field and add a new one. Removing a field leaves the values already stored in the items where they are.
 
+## Translations
+
+A field's sheet has a **Translatable** switch: the field holds one value per language, and fields that aren't translatable are shared by every language. The switch is offered on text, textarea, markdown, email, url, tel, select, radio, date, datetime and selectize fields, and not on number, toggle, color, relation, file and the other types.
+
+Once a field is translatable, the collection's settings show a **Source language**, the language items are first written in. It defaults to the site's default language, and the builder writes `translate: {source: <language>}` into the blueprint, next to the field's `translate: true`. The switch only does something on a site with more than one language, and a translatable field can't also be indexed. See [Multilingual Collections](/2/advanced/flex/multilingual) for what that does.
+
 ## Editing fields
 
 **Edit fields** in the toolbar of a collection's list, or on its card on the Collections page, opens the same page for an existing collection. Collections you didn't build can be edited too, as long as they meet the rules below. The type and the storage are shown but can't be changed here. Changing the storage of an existing collection is done with [`migrate-storage`](/2/advanced/flex/database-storage#moving-data), and the builder shows the exact command with a **Copy** button.
