@@ -35,3 +35,9 @@ Flex Objects 2.0.0 and later add:
 - `relations`: the relations of the directory, in two lists. `forward` has one entry per relation field the caller may see: `name` (the field), `to`, `to_title`, `multiple`, `on_delete`, `inverse` (the reverse name on the other directory) and `can` (`list`, `read` and `create` on that directory). `inverse` has the relations of other directories that point at this one, when the caller may list the other directory and filter it by that field: `name` (the reverse name), `from`, `from_title`, `field`, `multiple`, `on_delete`, `can` (`list`, `create`) and `panel`, ready-made detail table settings for the related list. Use the reverse `name` with [List Related](#list-related) and [Get References](#get-references).
 - `trash`: whether deleted objects of the directory go to the [trash](#list-trash). `enabled`, and `days` (how long entries are kept, `0` until purged by hand; `30` while the trash is off). `count`, the number of entries in the trash, comes only for callers who may `delete` in the directory, so a client can show the number without a second request. The built-in `user-accounts`, `user-groups` and `pages` directories never have a trash and report `enabled` false.
 - `storage`: where the directory keeps its objects. `type` is `files` or `database`. For a database directory, super admins also get `engine`, the database type set in the plugin's database settings (`sqlite`, `mysql` or `pgsql`). The `engine` is left out for everyone else.
+
+Flex Objects 2.1.0 and later add `translate` to the metadata of a [translatable](/2/advanced/flex/multilingual) directory: `source`, the language its data is written in, and `fields`, the translatable fields the caller may read (`[]` when they may read none). A directory that isn't translatable has no `translate` key. Admin2 reads it to show its language switcher.
+
+```json
+{"translate": {"source": "en", "fields": ["title", "summary"]}}
+```

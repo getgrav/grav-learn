@@ -129,3 +129,7 @@ X-Invalidates: flex-objects:books:list, flex-objects:books:delete:small-gods
 ```
 
 [Batch Update or Delete](#batch) takes `"permanent": true` and gives each deleted key its own `trash` id.
+
+## Translations
+
+Flex Objects 2.1.0 and later. Deleting an object deletes it in every language, and `lang` is ignored. To remove one translation and keep the object, use [Delete Translation](#delete-translation).

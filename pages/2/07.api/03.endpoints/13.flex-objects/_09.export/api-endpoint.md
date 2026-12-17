@@ -33,6 +33,14 @@ api:
           type: string
           required: false
           description: 'Comma-separated object keys to export.'
+        - name: lang
+          type: string
+          required: false
+          description: 'A language code such as `fr` (Flex Objects 2.1.0 and later). Exports the translatable fields in that language, with the fallback where there is none. The stored translations are never a column of their own.'
+        - name: untranslated
+          type: string
+          required: false
+          description: 'A language code such as `fr`: export only the objects whose translation into it is missing or partial (Flex Objects 2.1.0 and later).'
     request_example: ''
     response_example: ''
     response_codes:
@@ -85,3 +93,7 @@ hobbit:
     - adventure
   published: true
 ```
+
+## Translations
+
+Flex Objects 2.1.0 and later. `lang` and `untranslated` work as they do on [List Objects](#list-objects), so an export of `?lang=fr&untranslated=fr` is the list of items a translator still has to do, with the French values and the source text as the fallback. In a directory that isn't translatable they are ignored.

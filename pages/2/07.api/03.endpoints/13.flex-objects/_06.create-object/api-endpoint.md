@@ -71,3 +71,7 @@ The object is saved even when some draft files could not be moved. The response 
 ```
 
 The response also carries `X-Invalidates` tags (`flex-objects:books:list` and `flex-objects:books:create:<key>`) that Admin2 uses to refresh open lists.
+
+## Translations
+
+Flex Objects 2.1.0 and later. A new object is written in the directory's source language. A `lang` for another language answers `422`: create the object without `lang`, then translate it with [Update Object](#update-object).

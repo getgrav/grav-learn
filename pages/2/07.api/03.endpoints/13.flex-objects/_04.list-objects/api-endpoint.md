@@ -45,6 +45,14 @@ api:
           type: string
           required: false
           description: 'Comma-separated relation fields whose related objects are added to each row''s `__related` stubs (Flex Objects 2.0.0 and later).'
+        - name: lang
+          type: string
+          required: false
+          description: 'A language code such as `fr` (Flex Objects 2.1.0 and later). Rows show the values in that language, with the fallback for fields without one, and search, filters and sort use them. Ignored when the directory has no translatable fields. An unsupported code answers `422`.'
+        - name: untranslated
+          type: string
+          required: false
+          description: 'A language code such as `fr`: only the objects whose translation into it is missing or partial (Flex Objects 2.1.0 and later). Ignored for the source language.'
     request_example: ''
     response_example: '{"data": [{"key": "parable", "published": null, "title": "Parable of the Sower", "author": "butler", "genres": ["scifi"], "year": 1993, "__label": "Parable of the Sower", "__related": {"author": {"key": "butler", "label": "Octavia E. Butler"}, "genres": [{"key": "scifi", "label": "Science Fiction"}]}}, {"key": "dispossessed", "published": true, "title": "The Dispossessed", "author": "le-guin", "genres": ["scifi"], "year": 1974, "__label": "The Dispossessed", "__related": {"author": {"key": "le-guin", "label": "Ursula K. Le Guin"}, "genres": [{"key": "scifi", "label": "Science Fiction"}]}}], "meta": {"pagination": {"page": 1, "per_page": 2, "total": 10, "total_pages": 5}}, "links": {"self": "/api/v1/flex-objects/books?page=1&per_page=2", "next": "/api/v1/flex-objects/books?page=2&per_page=2", "last": "/api/v1/flex-objects/books?page=5&per_page=2"}}'
     response_codes:
@@ -99,3 +107,22 @@ Relation fields, and fields marked `index: true` in the blueprint, are kept in t
 ```
 GET /flex-objects/books?filters[author][in]=tolkien,herbert&filters[year][from]=1930&sort=year&order=desc&fields=title,author,year
 ```
+
+## Translations
+
+Flex Objects 2.1.0 and later. In a directory with [translatable fields](/2/advanced/flex/multilingual), `lang=fr` returns each row as it reads in French: translatable fields show their French value, or the fallback (the languages named in `system.languages.content_fallback`, then the source language) where there is none. Search, filters and sorting work on those values. Without `lang` the rows are in the source language, as before.
+
+```
+GET /flex-objects/books?lang=fr&sort=title&filters[genre]=fantasy
+GET /flex-objects/books?untranslated=fr
+```
+
+`untranslated=fr` keeps the objects that don't have a complete French translation yet. It works with every other parameter, and `untranslated` in the source language is ignored.
+
+Each row of a translatable directory carries a `__meta` object: `language` (the language of the row's values), `source_language`, `translatable` (the translatable fields the caller may read) and `translations` (the status of each other language: `complete`, `partial` or `missing`). Rows of a directory that isn't translatable have no `__meta`.
+
+```json
+{"key": "the-hobbit", "title": "Le Hobbit", "__meta": {"language": "fr", "source_language": "en", "translatable": ["title", "summary"], "translations": {"fr": "partial", "de": "missing"}}}
+```
+
+A `lang` that isn't one of the site's languages answers `422`, and `errors[].supported` lists the languages that are. A caller who may read none of the translatable fields has nothing to translate, so `lang` is ignored for them.

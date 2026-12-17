@@ -25,6 +25,10 @@ api:
           type: boolean
           required: false
           description: 'For `delete`: `true` skips the trash and deletes for good. Only the JSON value `true` counts. Without it, a directory with `trash` on moves each object to the trash (Flex Objects 2.0.0 and later).'
+        - name: lang
+          type: string
+          required: false
+          description: 'A language code such as `fr`, in the query string (Flex Objects 2.1.0 and later). For `update`: write `data` into that translation. Ignored for `delete`.'
     request_example: '{"action": "delete", "keys": ["asimov", "tolkien", "nope"]}'
     response_example: '{"data": {"results": [{"key": "asimov", "ok": true, "trash": "9d3c5e72-1f48-4b06-a7d9-2e6b8f0c4a31"}, {"key": "tolkien", "ok": false, "error": "J. R. R. Tolkien can''t be deleted while other items point to it.", "code": "flex_restricted", "blockers": [{"relation": "books", "type": "books", "field": "author", "title": "Books", "count": 2, "items": [{"key": "fellowship", "label": "The Fellowship of the Ring"}, {"key": "hobbit", "label": "The Hobbit"}]}]}, {"key": "nope", "ok": false, "error": "Object ''nope'' not found in ''authors''."}], "ok": 1, "failed": 2}}'
     response_codes:
@@ -75,3 +79,13 @@ With `trash` on for the directory, each key that went to the trash has `trash`, 
 ```
 
 Flex Objects 2.0.0 and later.
+
+## Translations
+
+Flex Objects 2.1.0 and later. `POST /flex-objects/books/batch?lang=fr` with `"action": "update"` writes `data` into the French translation of every key, with the rules of [Update Object](#update-object): only translatable fields are written, `""` removes a field's own value, and the shared fields in `data` are left alone. The answer lists them in `ignored`, and the envelope has `meta.ignored` and `meta.language`.
+
+```json
+{"data": {"results": [{"key": "hobbit", "ok": true}, {"key": "dune", "ok": true}], "ok": 2, "failed": 0, "ignored": ["year"]}}
+```
+
+A batch update in a translation whose `data` holds only shared fields answers `400`: "A batch update in a translation may only set translatable fields: shared fields are edited in the source language." A batch `delete` always deletes each item in every language, whatever `lang` says.

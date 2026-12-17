@@ -13,6 +13,10 @@ api:
           type: string
           required: true
           description: 'The object key.'
+        - name: lang
+          type: string
+          required: false
+          description: 'A language code such as `fr` (Flex Objects 2.1.0 and later). The update is written into that translation. See below.'
     request_example: '{"genres": ["scifi", "classic"], "year": 1980}'
     response_example: '{"data": {"key": "f6e9c48241b58f103778e9ae2bf3452e", "__meta": {"type": "books", "key": "f6e9c48241b58f103778e9ae2bf3452e", "storageKey": "f6e9c48241b58f103778e9ae2bf3452e", "storagePath": "user/data/flex-objects/books/f6e9c48241b58f103778e9ae2bf3452e"}, "title": "Kindred", "author": "butler", "genres": ["scifi", "classic"], "genre": "scifi", "year": 1980, "released": "1979-06-01", "tags": ["time travel"], "__label": "Kindred", "__related": {"author": {"key": "butler", "label": "Octavia E. Butler"}, "genres": [{"key": "scifi", "label": "Science Fiction"}, {"key": "classic", "label": "Classic"}]}}}'
     response_codes:
@@ -79,3 +83,18 @@ Only a change to a field the caller can read makes an ETag stale. The update wri
 A `key` in the body is handled as on [Create Object](#choosing-the-key): it is dropped, and not saved as a stray field, unless the directory's storage takes its keys from a field named `key` or its blueprint declares a `key` field.
 
 Flex Objects 2.0.0 and later.
+
+## Translations
+
+Flex Objects 2.1.0 and later. With `?lang=fr` the body is written into the French translation of a [translatable](/2/advanced/flex/multilingual) directory:
+
+```
+PATCH /flex-objects/books/the-hobbit?lang=fr
+{"title": "Le Hobbit", "year": 1938}
+```
+
+- Only translatable fields are written, field by field. Fields you leave out keep their French value, and an empty string (`""`) removes a field's own French value, so the field falls back to the source text again.
+- Shared fields in the body are left alone, not refused. They are named in `ignored`: here `["year"]`. It is in `data.__meta.ignored` and in the envelope as `meta.ignored`, with `meta.language`.
+- The answer is the object in that language, with a `Content-Language` header and the ETag of that language. Send that ETag as `If-Match`. Only an edit of the same language makes it stale.
+- Without `lang`, or with the source language, the update works as before. It never changes the translations, and `_translations` in a body is dropped.
+- An unsupported `lang` answers `422` with the supported languages in `errors[].supported`.

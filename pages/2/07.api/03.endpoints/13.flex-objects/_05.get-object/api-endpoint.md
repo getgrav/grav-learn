@@ -17,6 +17,10 @@ api:
           type: string
           required: false
           description: 'Comma-separated relation fields whose related objects are added to the `__related` stubs as `object` (Flex Objects 2.0.0 and later).'
+        - name: lang
+          type: string
+          required: false
+          description: 'A language code such as `fr` (Flex Objects 2.1.0 and later). The object's translatable fields show their value in that language, with the fallback where there is none. The answer has a `Content-Language` header. Ignored when the directory has no translatable fields. An unsupported code answers `422`.'
     request_example: ''
     response_example: '{"data": {"key": "hobbit", "__meta": {"type": "books", "key": "hobbit", "storageKey": "hobbit", "storagePath": "user/data/flex-objects/books/hobbit"}, "title": "The Hobbit", "author": "tolkien", "genres": ["fantasy", "classic"], "genre": "fantasy", "year": 1937, "released": "1937-09-21", "tags": ["tolkien", "adventure"], "published": true, "__label": "The Hobbit", "__related": {"author": {"key": "tolkien", "label": "J. R. R. Tolkien"}, "genres": [{"key": "fantasy", "label": "Fantasy"}, {"key": "classic", "label": "Classic"}]}}}'
     response_codes:
@@ -84,3 +88,22 @@ Add `include=author,genres` to bring the related objects along. Each stub of tho
   ]
 }
 ```
+
+## Translations
+
+Flex Objects 2.1.0 and later. In a directory with [translatable fields](/2/advanced/flex/multilingual), the object comes back in its source language, or in the language you ask for with `lang=fr`, and the response says which one in a `Content-Language` header. The same header comes with the answer to an update.
+
+`__meta` gains four values, for the fields the caller may read:
+
+- `language`: the language the values are in.
+- `source_language`: the language the object is written in.
+- `translatable`: the names of the translatable fields. A directory that has none, and a caller who may read none of them, get `[]`, and no other translation values.
+- `translations`: the status of every other language, `complete`, `partial` or `missing`. It is `{}` when there is no other language to report.
+
+```json
+{"data": {"key": "the-hobbit", "title": "Le Hobbit", "year": 1937, "__meta": {"type": "books", "key": "the-hobbit", "language": "fr", "source_language": "en", "translatable": ["title", "summary"], "translations": {"fr": "partial", "de": "missing"}}}}
+```
+
+The ETag of a view in a language is a hash of that language's own stored values, so it changes only when someone edits that translation. The source view has its own ETag, which ignores the translations. Two people translating different languages, or one editing a shared field while another translates, never conflict. Only two edits of the same language answer `409`.
+
+The stored `_translations` is never returned, and fields with a `security@` rule are blocked in every language.
