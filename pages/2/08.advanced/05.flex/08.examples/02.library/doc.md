@@ -20,17 +20,17 @@ A small library with four linked directories: 9 authors, 16 books, 7 genres and 
 flex-demo-library/
   README.md
   user/blueprints/flex-objects/authors.yaml     authors, one JSON file, each with a photo
-  user/blueprints/flex-objects/books.yaml       books, one folder per book
+  user/blueprints/flex-objects/books.yaml       books, one folder per book, title and summary translatable
   user/blueprints/flex-objects/genres.yaml      genres, one JSON file
   user/blueprints/flex-objects/reviews.yaml     reviews, one JSON file
-  user/data/flex-objects/                       the sample data and the authors' photos
+  user/data/flex-objects/                       the sample data, the authors' photos, and French titles and summaries for two books
   user/pages/library/flex-objects.md            /library (books)
   user/pages/library/authors/flex-objects.md    /library/authors
   user/templates/flex/books/                    book list, book card, book page
   user/templates/flex/authors/                  author list, author page
 [/codesh]
 
-Install it as described in [Worked Examples](/2/advanced/flex/examples#installing-an-example), enabling all four directories together (a relation can only point at an enabled directory). It adds the `authors`, `books`, `genres` and `reviews` directories and the `/library` pages.
+Install it as described in [Worked Examples](/2/advanced/flex/examples#installing-an-example), enabling all four directories together (a relation can only point at an enabled directory). It adds the `authors`, `books`, `genres` and `reviews` directories and the `/library` pages. The example needs **Grav 2.2.47**, **Flex Objects 2.1.0** and, for the Admin2 screens, **Admin2 2.2.37**, because the books can be translated.
 
 ## How the directories link
 
@@ -263,6 +263,39 @@ All four blueprints have `trash: true`, so a deleted object stays restorable for
 - Open **Books** and choose **Trash**. Restore the book: its reviews come back with it.
 - Delete a genre, then restore it from the **Genres** trash. It is put back on the books that lost it.
 - From the command line, `bin/plugin flex-objects trash list books` lists what is in the books trash.
+
+## Try the translations
+
+The book `title` and `summary` have `translate: true`, and `books.yaml` names English as the language the books are written in:
+
+[codesh=yaml]
+translate:
+  source: en
+[/codesh]
+
+Two books, The Hobbit and Small Gods, come with a French translation of both fields: Le Hobbit and Les Petits Dieux. The other books have none yet. The author, year, genres and the other fields are shared by every language. See [Multilingual Collections](/2/advanced/flex/multilingual) for how it works.
+
+Translations only show up on a site with more than one language, so add French to `user/config/system.yaml` first and clear the cache:
+
+[codesh=yaml]
+languages:
+  supported:
+    - en
+    - fr
+[/codesh]
+
+- **On the site**, `/library` is unchanged, and `/fr/library` shows Le Hobbit and Les Petits Dieux in the list, sorted among the other titles by their French text. The other books show their English titles, because they have no French yet. `/fr/library/id:the-hobbit` shows the French summary, and the page head links the English and French versions to each other with `hreflang`.
+- **In Admin2**, the Books list has a language switcher, a **Languages** column that shows a green FR badge for the two translated books and a grey one for the rest, and an **Untranslated in** filter. Open a book, switch to Français and the shared fields lock, with the English summary shown under the translatable ones. Type a French title and save, and `/fr/library` shows it.
+- **From the command line**, `bin/plugin flex-objects translations status books` counts the books by language, and `translations prune books --dry-run` shows what could be removed.
+- **Through the API**, `lang=fr` returns the French values, and `untranslated=fr` lists the books that still need work:
+
+[codesh=bash]
+curl -H "X-API-Token: $TOKEN" \
+  "https://example.com/api/v1/flex-objects/books/the-hobbit?lang=fr"
+
+curl -H "X-API-Token: $TOKEN" \
+  "https://example.com/api/v1/flex-objects/books?untranslated=fr"
+[/codesh]
 
 ## Try database storage
 
