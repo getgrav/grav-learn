@@ -20,7 +20,7 @@ Grav natively supports **3 types of Pages** that allow you to create a rich sele
 
 #### Regular Page
 
-![Standard Page](content-standard.png)
+![Regular Page](content-standard.png)
 
 A regular Page is generally a single page such as a **blog post**, **contact form**, **error page** etc. This is the most common type of page that you will create. By default a Page is considered a regular page unless you tell Grav otherwise.
 
