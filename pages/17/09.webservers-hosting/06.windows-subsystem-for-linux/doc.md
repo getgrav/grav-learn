@@ -22,7 +22,7 @@ For more information visit: [Windows Subsustem for Linux Documentation](https://
 The installation of *Windows Subsystem for Linux* is well described by Microsoft's own document [Install the Windows Subsystem for Linux](https://docs.microsoft.com/en-us/windows/wsl/install-win10?target=_blank).
 Instead of the standard Ubuntu distro mentioned in the installation guide, search for and choose the latest Ubuntu 18.04 LTS.
 
-To initialize and update the Ubuntu installation follow [Initializing a newly installed distro](https://docs.microsoft.com/en-us/windows/wsl/initialize-distro?target=_blank).
+To initialize and update the Ubuntu installation follow [Initializing a newly installed distro](https://learn.microsoft.com/en-us/windows/wsl/setup/environment?target=_blank#set-up-your-linux-username-and-password).
 This step may be skipped if you have already initialized the Ubuntu distro in the previous step.
 
 > [!WARNING]
