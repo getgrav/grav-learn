@@ -969,8 +969,8 @@ If you want to customize the sizes of the automatically created files, you can u
 
 In our example, we set the maximum to `1600`. This will result in increments of 300 being met from `320` to `1520` as `1620` would be above the threshold.
 
-> [!CAUTION]
-> For the moment it does not work inside markdown, only in your ```twig``` files.
+> [!NOTE]
+> The Markdown form needs Grav 2.2.48 or later. On Grav 1.7, use the ```twig``` form.
 
 [codesh-group]
 [codesh=markdown title="Markdown"]
