@@ -6,7 +6,7 @@ taxonomy:
 ---
 # ArabyHost
 
-[ArabyHost](https://arabyhost.com/en/web-hosting/) is a hosting company in Cairo, Egypt, for Arabic-speaking customers. Its shared web hosting runs cPanel on LiteSpeed. Every web hosting plan has the PHP versions that Grav 2 needs, and Grav's own `.htaccess` works as it is: clean URLs are on, and direct requests for files in `user/config`, `user/accounts`, `system` and `vendor` get a 403.
+[ArabyHost](https://arabyhost.com/en/web-hosting/) is a hosting company in Cairo, Egypt, for Arabic-speaking customers. Its shared web hosting runs cPanel on LiteSpeed. Every web hosting plan has the PHP versions that Grav 2 needs, and Grav's own `.htaccess` works as it is: clean URLs are on, and direct requests for configuration, account and PHP files get a 403.
 
 ## Install Grav
 
