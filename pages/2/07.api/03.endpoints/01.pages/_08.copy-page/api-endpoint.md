@@ -13,7 +13,11 @@ api:
           type: string
           required: true
           description: 'Destination route for the copy (body field).'
-    request_example: '{"route": "/blog/my-post-copy"}'
+        - name: published
+          type: boolean
+          required: false
+          description: 'Sets `published` on the copy (body field, API plugin 1.1.44+). Left out, the copy keeps what the source has. A caller who may not publish in the destination always gets an unpublished copy. Pages below the copy keep their own setting.'
+    request_example: '{"route": "/blog/my-post-copy", "published": false}'
     response_example: '{"data": {"route": "/blog/my-post-copy", "slug": "my-post-copy", "title": "My Post", "template": "post"}}'
     response_codes:
         - code: '201'
