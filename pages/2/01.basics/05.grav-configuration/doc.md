@@ -127,6 +127,7 @@ pages:
   order:
     by: default
     dir: asc
+  sorted_scan: true
   list:
     count: 20
   dateformat:
@@ -194,6 +195,7 @@ The **Pages** section of the `system/config/system.yaml` file is where you set a
 | **order:** | |
 | ... **by:** | Order pages by `default`, `alpha` or `date` |
 | ... **dir:** | Default ordering direction, `asc` or `desc` |
+| **sorted_scan:** | Read page folders by name, so category and tag listings, and pages that claim the same URL, come out the same on every server. Set to `false` to use the order of the server's file system, as Grav did before. Can be set `true` or `false`. Grav 2.2.52+ |
 | **list:** | |
 | ... **count:** | Default item count per page |
 | **dateformat:** | |
